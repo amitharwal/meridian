@@ -49,7 +49,9 @@ src/
     share.ts               Spoiler-free share text
     atlas.ts               Discovery rules (a non-MISS answer discovers the question's `about` countries)
     achievements.ts        Passport stamps: STAMPS list + earned rules (append one to add a stamp)
-  map/WorldMap.ts          The one persistent Mercator map: fog of war, highlights, pins, insets (see Performance rules)
+    borderRun.ts           Border Run rules: start countries, typed-name matching, hop/branch judging, points
+  map/WorldMap.ts          The one persistent Mercator map: fog of war, highlights, pins, insets, Border Run trail
+                           (setTrail) and neighbourhood framing (frameCountries) — see Performance rules
   map/landStyle.ts         Land colours: forest-cover tints for discovered countries, stone for unexplored
   ui/                      DOM: screens and widgets
     shell.ts               Persistent layout: world map + title scenery + `.screen` layer + overlays.
@@ -70,6 +72,7 @@ src/
     game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries.
                            Dailies open with a 3-2-1 countdown and a "STOP n / 5" card per round — the timer
                            starts after the card, so intros never cost answering time
+    game/BorderRun.ts      Border Run screen (own HUD/dock/postcard; started from the Routes dialog)
     game/route.ts          The daily's route bar (balloon hopping between stops, finished stops in grade colours)
     game/rounds/*.ts       One RoundView per question type (pin, text, choice, compare, estimate)
     game/postcard.ts       End screen + share
@@ -130,7 +133,11 @@ pans, hides it during any scale change (a low-res canvas underlay stands in),
 and re-renders once when the gesture ends ("commit"). It uses 1:110m shapes when
 zoomed out and 1:50m when zoomed in. **Never put continuous CSS/SMIL animations
 inside the map SVG**, and keep moving overlays (pins, the guess line) in the
-light screen-space layers. Verify changes by measuring frame times in Firefox
+light screen-space layers. Don't animate detailed country shapes (e.g. `map.flash`)
+while the map is gliding: in Firefox it tripled the stalls on every Border Run hop.
+Highlights are also painted on a small canvas (`hlUnderlay`, sized to their bounding box)
+so they stay visible while the SVG is hidden mid-zoom; recolouring the whole map
+(`setDiscovered`) costs ~100 ms, so don't call it per answer. Verify changes by measuring frame times in Firefox
 (puppeteer-core can drive the installed Firefox).
 
 ## Product decisions (made with the project owner — keep unless asked)
@@ -145,6 +152,10 @@ light screen-space layers. Verify changes by measuring frame times in Firefox
   History joined from 2026-12-03.
 - Archive: missed dailies are playable later and recorded with `late: true` — they count toward
   the average but never toward streaks. Replaying a played day is "practice" and records nothing.
+- Border Run (owner-approved 2026-12-02): 90 s clock, +3 s per hop (neighbour of the current
+  country), +1 s and half points per branch (neighbour of an earlier stop — the way out of dead
+  ends); typed answers only; points 100/150/200 by the named country's tier; UN members only;
+  difficulty picks the start country's tier; free play only (a daily version may come later).
 - Typed answers are typo-tolerant but must be closer to the target than to any
   other country/capital ("Austria" never passes for "Australia").
 - Reveal: line draws guess→answer, numbers count up, grade stamp

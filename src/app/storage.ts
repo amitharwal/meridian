@@ -45,13 +45,20 @@ interface SaveData {
   counters: Counters
   /** Passport stamps earned: id → date. */
   stamps: Record<string, string>
+  /** Best Border Run per difficulty. */
+  borderBest: Partial<Record<Difficulty, BorderBest>>
+}
+
+export interface BorderBest {
+  score: number
+  countries: number
 }
 
 /** Kept from the game's working title (GeoTrivia) — renaming it would wipe everyone's saved progress. */
 const KEY = 'geotrivia:v1'
 const EMPTY: SaveData = {
   v: 1, daily: {}, discovered: {}, difficulty: 'medium', muted: false, recent: [],
-  settings: DEFAULT_SETTINGS, counters: EMPTY_COUNTERS, stamps: {},
+  settings: DEFAULT_SETTINGS, counters: EMPTY_COUNTERS, stamps: {}, borderBest: {},
 }
 const MAX_RECENT = 400
 
@@ -139,6 +146,20 @@ export function awardStamps(ids: string[], dateKey: string): string[] {
   for (const id of fresh) data.stamps[id] = dateKey
   if (fresh.length) save(data)
   return fresh
+}
+
+export function getBorderBest(d: Difficulty): BorderBest | undefined {
+  return load().borderBest[d]
+}
+
+/** Keep the better Border Run (by score) for a difficulty; true if this one is a new best. */
+export function recordBorderRun(d: Difficulty, run: BorderBest): boolean {
+  const data = load()
+  const prev = data.borderBest[d]
+  const better = !prev || run.score > prev.score
+  if (better) data.borderBest[d] = run
+  save(data)
+  return better
 }
 
 export function getRecent(): string[] {
