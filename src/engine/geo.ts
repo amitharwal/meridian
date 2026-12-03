@@ -1,6 +1,6 @@
 // Country shapes and geographic maths, shared by the engine (scoring) and the map (drawing).
 // Shapes: Natural Earth via world-atlas — 1:50m (detailed) and 1:110m (light).
-import { geoArea, geoBounds, geoContains } from 'd3-geo'
+import { geoArea, geoBounds, geoCentroid, geoContains } from 'd3-geo'
 import type { Feature, FeatureCollection, MultiLineString, MultiPolygon, Polygon, Position } from 'geojson'
 import { feature, mesh } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
@@ -38,6 +38,14 @@ export function mainland(f: CountryShape): CountryShape {
     }
   }
   return { ...f, geometry: { type: 'Polygon', coordinates: best } }
+}
+
+/** A point to mark a country by: the centre of its largest landmass (Paris-side France, not French Guiana). */
+export function labelPoint(numeric: string): LatLon | null {
+  const shape = shapeOf(numeric)
+  if (!shape) return null
+  const [lon, lat] = geoCentroid(mainland(shape))
+  return { lon, lat }
 }
 
 /** Great-circle distance in kilometres. */

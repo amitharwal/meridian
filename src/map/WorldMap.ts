@@ -52,7 +52,8 @@ type Detail = 'lo' | 'hi'
 type G = Selection<SVGGElement, unknown, null, undefined>
 type P = Selection<SVGPathElement, unknown, null, undefined>
 /** Highlight colour: gold, or the two higher-or-lower colours. */
-export type Tone = 'accent' | 'a' | 'b'
+/** Highlight colours: accent = gold, a = rose, b = lilac, trail = Border Run's earlier stops (green). */
+export type Tone = 'accent' | 'a' | 'b' | 'trail'
 /** Screen space the floating panel covers, so framing uses only the visible part of the map. */
 export type Insets = { top: number; right: number; bottom: number; left: number }
 
@@ -74,6 +75,10 @@ export class WorldMap {
 
   private host: HTMLElement
   private underlay: HTMLCanvasElement
+  /** Highlighted countries for the canvas stand-in, so they don't vanish mid-zoom. */
+  private hlUnderlay: HTMLCanvasElement
+  /** Where the highlight canvas sits in map coordinates (it only covers the highlights' bounding box). */
+  private hlOffset: [number, number] = [0, 0]
   private svg: Selection<SVGSVGElement, unknown, null, undefined>
   private root: G
   private layers: { landDef: P; graticule: P; tones: Record<LandTone, P>; relief: Selection<SVGImageElement, unknown, null, undefined>; borders: P }
@@ -81,6 +86,9 @@ export class WorldMap {
   private overlayRoot: G
   private flashLayer: G
   private gapLine: P
+  private trailLine: P
+  /** Border Run: numbered stops along a dashed trail (screen-space markers). */
+  private trail: { p: LatLon; el: HTMLDivElement }[] = []
   private pinLayer: HTMLDivElement
   private guessPin: HTMLDivElement | null = null
   private answerPin: HTMLDivElement | null = null
@@ -113,6 +121,7 @@ export class WorldMap {
     const hostSel = select(host)
 
     this.underlay = hostSel.append('canvas').attr('class', 'map-underlay').attr('aria-hidden', 'true').node()!
+    this.hlUnderlay = hostSel.append('canvas').attr('class', 'map-underlay').attr('aria-hidden', 'true').node()!
     this.svg = hostSel.append('svg').attr('class', 'world-map').attr('role', 'img').attr('aria-label', 'World map')
 
     // The land outline is defined once and reused: shallows band, relief clip, coastline.
@@ -140,6 +149,7 @@ export class WorldMap {
     this.overlayRoot = overlay.append('g')
     this.flashLayer = this.overlayRoot.append('g')
     this.gapLine = this.overlayRoot.append('path').attr('class', 'gap-line')
+    this.trailLine = this.overlayRoot.append('path').attr('class', 'trail-line')
     this.pinLayer = hostSel.append('div').attr('class', 'pin-layer').node()!
 
     this.zoomer = zoom<HTMLElement, unknown>()
@@ -200,15 +210,18 @@ export class WorldMap {
     this.placeOverlay()
   }
 
-  /** Highlight countries (ISO numeric). A single country is framed by zooming to it unless `focus: false`. */
-  highlight(items: { id: string; tone?: Tone }[], { focus = true } = {}) {
+  /**
+   * Highlight countries (ISO numeric). A single country is framed by zooming to it unless `focus: false`;
+   * `fill` is how much of the view it fills (smaller shows more of its surroundings).
+   */
+  highlight(items: { id: string; tone?: Tone }[], { focus = true, fill = 0.45 } = {}) {
     this.highlighted = items.flatMap(({ id, tone = 'accent' }) => {
       const country = shapeOf(id)
       return country ? [{ country, tone }] : []
     })
     this.drawHighlights()
     if (focus && this.highlighted.length === 1) {
-      this.focusBounds(this.path.bounds(mainland(this.highlighted[0].country)), 0.45, 900)
+      this.focusBounds(this.path.bounds(mainland(this.highlighted[0].country)), fill, 900)
     }
   }
 
@@ -248,8 +261,37 @@ export class WorldMap {
     if (focus) this.focusPoints(g ? [g, p] : [p])
   }
 
+  /** Frame these countries' main landmasses together (ISO numeric), filling `fill` of the visible area. */
+  frameCountries(numerics: string[], fill = 0.85, ms = 900) {
+    const boxes = numerics.flatMap((id) => {
+      const shape = shapeOf(id)
+      return shape ? [this.path.bounds(mainland(shape))] : []
+    })
+    if (!boxes.length) return
+    this.focusBounds(
+      [
+        [Math.min(...boxes.map((b) => b[0][0])), Math.min(...boxes.map((b) => b[0][1]))],
+        [Math.max(...boxes.map((b) => b[1][0])), Math.max(...boxes.map((b) => b[1][1]))],
+      ],
+      fill,
+      ms,
+    )
+  }
+
+  /** Border Run: a dashed trail through these points, each marked with its stop number (last = current). */
+  setTrail(points: LatLon[]) {
+    this.trail.forEach((t) => t.el.remove())
+    this.trail = points.map((p, i) => ({
+      p,
+      el: this.makePin(`trail-stop${i === points.length - 1 ? ' now' : ''}`, `${i + 1}`),
+    }))
+    this.trailLine.attr('d', points.length > 1 ? this.path({ type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) }) : null)
+    this.placeOverlay()
+  }
+
   /** Clear pins and highlights and glide back to the whole-world view. */
   reset() {
+    this.setTrail([])
     this.answer = null
     this.answerPin?.remove()
     this.answerPin = null
@@ -276,6 +318,7 @@ export class WorldMap {
     const c = this.committed
     const r = t.k / c.k
     this.underlay.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.k})`
+    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${this.hlOffset[0]}px, ${this.hlOffset[1]}px)`
     this.svg.style('transform', `translate(${t.x - r * c.x}px, ${t.y - r * c.y}px) scale(${r})`)
     // Any change of scale makes browsers (Firefox especially) re-rasterize the detailed
     // SVG every frame. While zooming, show only the canvas copy; the SVG stays for
@@ -283,6 +326,7 @@ export class WorldMap {
     const scaling = Math.abs(r - 1) > 0.001
     this.svg.style('visibility', scaling ? 'hidden' : 'visible')
     this.underlay.style.visibility = scaling ? 'visible' : 'hidden'
+    this.hlUnderlay.style.visibility = this.underlay.style.visibility
     this.placeOverlay()
   }
 
@@ -293,6 +337,8 @@ export class WorldMap {
     this.svg.style('transform', null).style('visibility', null)
     this.underlay.style.transform = `translate(${this.t.x}px, ${this.t.y}px) scale(${this.t.k})`
     this.underlay.style.visibility = 'hidden'
+    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${this.hlOffset[0]}px, ${this.hlOffset[1]}px)`
+    this.hlUnderlay.style.visibility = 'hidden'
     const want = this.t.k >= HI_DETAIL_ZOOM ? 'hi' : 'lo'
     if (want !== this.detail) {
       this.detail = want
@@ -333,7 +379,58 @@ export class WorldMap {
       .join('path')
       .attr('class', (h) => `highlight tone-${h.tone}`)
       .attr('d', (h) => this.path(h.country))
+    this.drawHighlightUnderlay()
   }
+
+  /**
+   * The highlights again on a canvas that travels with the underlay during zooms. It only
+   * covers the highlights' bounding box: a world-sized canvas this sharp costs Firefox a
+   * ~40 MB texture upload every time it appears.
+   */
+  private drawHighlightUnderlay() {
+    const c = this.hlUnderlay
+    const ctx = c.getContext('2d')
+    if (!this.w || !ctx) return
+    if (!this.highlighted.length) {
+      c.width = c.height = 1
+      return
+    }
+    const boxes = this.highlighted.map((h) => this.path.bounds(h.country))
+    const pad = 2
+    const x0 = Math.floor(Math.min(...boxes.map((b) => b[0][0]))) - pad
+    const y0 = Math.floor(Math.min(...boxes.map((b) => b[0][1]))) - pad
+    const x1 = Math.ceil(Math.max(...boxes.map((b) => b[1][0]))) + pad
+    const y1 = Math.ceil(Math.max(...boxes.map((b) => b[1][1]))) + pad
+    // Sharp enough for a few-fold zoom, capped so a Russia-sized highlight stays a modest canvas.
+    const res = Math.min(6, 2400 / Math.max(1, x1 - x0, y1 - y0))
+    c.width = Math.max(1, Math.round((x1 - x0) * res))
+    c.height = Math.max(1, Math.round((y1 - y0) * res))
+    c.style.width = `${x1 - x0}px`
+    c.style.height = `${y1 - y0}px`
+    this.hlOffset = [x0, y0]
+    ctx.setTransform(res, 0, 0, res, -x0 * res, -y0 * res)
+    const css = getComputedStyle(this.host)
+    const fill: Record<Tone, string> = {
+      accent: css.getPropertyValue('--gold').trim() || '#ffd25e',
+      a: css.getPropertyValue('--rose').trim() || '#ff6b8a',
+      b: css.getPropertyValue('--lilac').trim() || '#b49cff',
+      trail: css.getPropertyValue('--land-forest4').trim() || '#4c9c63',
+    }
+    const path = geoPath(this.projection, ctx)
+    for (const h of this.highlighted) {
+      ctx.beginPath()
+      path(h.country)
+      ctx.fillStyle = fill[h.tone]
+      ctx.globalAlpha = 0.92
+      ctx.fill()
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = h.tone === 'trail' ? fill.trail : '#ffffff'
+      ctx.lineWidth = 0.6
+      ctx.stroke()
+    }
+    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${x0}px, ${y0}px)`
+  }
+
 
   private resize() {
     this.w = this.host.clientWidth
@@ -356,6 +453,7 @@ export class WorldMap {
 
     this.paths.clear()
     this.drawUnderlay()
+    this.drawHighlightUnderlay()
     this.warmDetail()
 
     this.layers.graticule.attr('d', this.path(GRATICULE))
@@ -469,6 +567,7 @@ export class WorldMap {
     }
     put(this.guessPin, this.guess)
     put(this.answerPin, this.answer)
+    for (const t of this.trail) put(t.el, t.p)
     this.overlayRoot.attr('transform', this.t.toString())
   }
 

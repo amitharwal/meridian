@@ -30,12 +30,18 @@
 .highlight { fill: var(--gold); fill-opacity: 0.92; stroke: #fff; stroke-width: calc(2px / var(--k, 1)); stroke-linejoin: round; }
 .highlight.tone-a { fill: var(--rose); }
 .highlight.tone-b { fill: var(--lilac); }
+.highlight.tone-trail { fill: var(--land-forest4); stroke: var(--neon); }
 
 .gap-line {
   fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 8 6; stroke-linecap: round;
   vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
   animation: march 0.6s linear infinite;
 }
+
+/* Border Run trail: static dashes (no animation inside the map — see CLAUDE.md performance rules). */
+.trail-line { fill: none; stroke: #fff7df; stroke-width: 2.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
+.trail-stop { left: -9px; top: -9px; width: 18px; height: 18px; display: grid; place-items: center; background: var(--neon); border: 2px solid var(--night-950); color: var(--night-900); font-family: var(--pixel); font-size: 10px; line-height: 1; }
+.trail-stop.now { background: var(--gold); }
 
 /* Newly discovered countries glow gold for a moment (overlay layer, not the map SVG). */
 .discover-flash {

@@ -15,9 +15,11 @@ export interface Counters {
   historyRight: number
   /** Most rounds survived in one free-play run. */
   bestRun: number
+  /** Most countries in one Border Run. */
+  borderBest: number
 }
 export const EMPTY_COUNTERS: Counters = {
-  rounds: 0, perfects: 0, bullseyes: 0, flagsRight: 0, capitalsRight: 0, numbersGood: 0, historyRight: 0, bestRun: 0,
+  rounds: 0, perfects: 0, bullseyes: 0, flagsRight: 0, capitalsRight: 0, numbersGood: 0, historyRight: 0, bestRun: 0, borderBest: 0,
 }
 
 /** Everything the stamp rules can look at. */
@@ -76,6 +78,8 @@ export const STAMPS: Stamp[] = [
   { id: 'numbers-25', name: 'Statistician', how: '25 good number answers', icon: ICON.chart, color: '#7cc4e8', earned: (f) => f.counters.numbersGood >= 25 },
   { id: 'history-10', name: 'Historian', how: 'Get 10 history questions right', icon: ICON.scroll, color: '#e8dcc0', earned: (f) => f.counters.historyRight >= 10 },
   { id: 'survivor', name: 'Survivor', how: 'Last 15 rounds in one free-play run', icon: ICON.heart, color: '#ff6b8a', earned: (f) => f.counters.bestRun >= 15 },
+  { id: 'border-10', name: 'Border hopper', how: '10 countries in one Border Run', icon: ICON.globe, color: '#5cf2c0', earned: (f) => f.counters.borderBest >= 10 },
+  { id: 'border-25', name: 'Long way round', how: '25 countries in one Border Run', icon: ICON.flame, color: '#3ed3c3', earned: (f) => f.counters.borderBest >= 25 },
   { id: 'high-score', name: 'High flyer', how: 'Score 5,000+ in a daily', icon: ICON.trophy, color: '#ffd25e', earned: (f) => f.bestDailyScore >= 5000 },
 ]
 
