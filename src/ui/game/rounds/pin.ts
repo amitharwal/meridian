@@ -1,5 +1,6 @@
 import type { LatLon, PinQuestion } from '../../../engine/types'
 import { esc, replayClass } from '../../dom'
+import { sfx } from '../../sound'
 import type { RoundView } from './types'
 
 /** Drop a pin, then LOCK IN (or press Enter). */
@@ -14,6 +15,7 @@ export const pinRound: RoundView<PinQuestion> = {
     ctx.map.pickEnabled = true
     ctx.map.onPick = (p) => {
       guess = p
+      sfx.pin()
       if (lock.disabled) {
         lock.disabled = false
         lock.textContent = 'Lock in ↵'

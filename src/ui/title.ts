@@ -13,6 +13,7 @@ import { newFreeGame } from './game/GameScreen'
 import { openRoutes } from './routes'
 import { openSaveDialog } from './saveDialog'
 import { shareOrCopy } from './share'
+import { sfx, soundToggleHtml, wireSoundToggles } from './sound'
 import type { Shell } from './shell'
 
 const SQUARE = { PERFECT: 'perfect', GREAT: 'great', GOOD: 'good', MISS: 'miss' } as const
@@ -46,7 +47,10 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
     <div class="title-screen">
       <div class="title-top">
         <button class="px-icon open-atlas" aria-label="Open your atlas" title="Your atlas">${iconSvg(CATEGORY_INFO.places.icon, 20)}</button>
-        <span class="px-badge" title="Countries discovered">◆ ${found}/${ATLAS_TOTAL}</span>
+        <div class="title-top-right">
+          ${soundToggleHtml()}
+          <span class="px-badge" title="Countries discovered">◆ ${found}/${ATLAS_TOTAL}</span>
+        </div>
       </div>
 
       <header class="title-block">
@@ -102,7 +106,11 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   tick()
   const timer = window.setInterval(tick, 1000)
 
-  $('.play-daily')?.addEventListener('click', () => nav.play({ mode: 'daily', key, number: num, questions: daily }))
+  wireSoundToggles(shell.screen)
+  $('.play-daily')?.addEventListener('click', () => {
+    sfx.start()
+    nav.play({ mode: 'daily', key, number: num, questions: daily })
+  })
   shell.screen.querySelectorAll('.open-atlas').forEach((b) => b.addEventListener('click', () => nav.atlas()))
   $('.open-routes')!.addEventListener('click', () => openRoutes(shell, nav))
   $('.play-unlimited')!.addEventListener('click', () => nav.play(newFreeGame('mixed', getDifficulty())))

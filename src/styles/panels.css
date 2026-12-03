@@ -23,7 +23,7 @@
   position: absolute; left: 14px; top: 14px; bottom: 14px; width: 340px; overflow-y: auto; overscroll-behavior: contain;
   padding: 18px; display: flex; flex-direction: column; gap: 12px;
 }
-.atlas-panel .back { align-self: flex-start; }
+.atlas-top { display: flex; justify-content: space-between; align-items: center; }
 .atlas-count { display: flex; align-items: baseline; gap: 10px; font-family: var(--pixel); }
 .atlas-count strong { font-size: 54px; line-height: 1; color: var(--neon); text-shadow: 0 0 16px var(--neon-glow); }
 .atlas-count span { font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }

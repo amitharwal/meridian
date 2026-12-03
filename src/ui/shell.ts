@@ -7,6 +7,7 @@
 // so the map frames the world — and any zoom — in the space left between them.
 import { WorldMap, type Insets } from '../map/WorldMap'
 import { sceneHtml } from './scene'
+import { installClickSounds } from './sound'
 
 export type Mode = 'title' | 'atlas' | 'game'
 
@@ -52,6 +53,7 @@ export function createShell(app: HTMLElement): Shell {
 
   const $ = <T extends HTMLElement>(sel: string) => app.querySelector<T>(sel)!
   const root = $('.app')
+  installClickSounds(root)
   const map = new WorldMap($('.map-host'))
   let sides: Partial<Record<keyof Insets, HTMLElement>> = {}
 
