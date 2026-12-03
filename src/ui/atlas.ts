@@ -10,6 +10,7 @@ import { STATS, statOf } from '../engine/stats'
 import type { StatKey } from '../engine/types'
 import { esc, fmtInt } from './dom'
 import type { Shell } from './shell'
+import { sfx, soundToggleHtml, wireSoundToggles } from './sound'
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -25,7 +26,7 @@ export function mountAtlas(shell: Shell, nav: Nav): () => void {
 
   shell.screen.innerHTML = `
     <aside class="px-panel atlas-panel">
-      <button class="px-chip back">◀ Back</button>
+      <div class="atlas-top"><button class="px-chip back">◀ Back</button>${soundToggleHtml()}</div>
       <h2 class="panel-title">Your atlas</h2>
       <div class="atlas-count"><strong>${count}</strong><span>/ ${ATLAS_TOTAL} countries</span></div>
       <div class="px-bar"><span style="width:${(count / ATLAS_TOTAL) * 100}%"></span></div>
@@ -46,6 +47,7 @@ export function mountAtlas(shell: Shell, nav: Nav): () => void {
   shell.map.reset()
 
   panel.querySelector('.back')!.addEventListener('click', () => nav.home())
+  wireSoundToggles(panel)
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && nav.home()
   document.addEventListener('keydown', onKey)
 
@@ -65,6 +67,7 @@ export function mountAtlas(shell: Shell, nav: Nav): () => void {
       shell.map.highlight([], { focus: false })
       return
     }
+    sfx.select()
     shell.map.highlight([{ id: c.numeric! }], { focus: false })
     shell.cards.innerHTML = countryCard(c, found[c.iso3])
     shell.cards.querySelector('.close')!.addEventListener('click', () => {

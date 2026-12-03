@@ -15,6 +15,7 @@ import { LINE_DRAW_MS } from '../../map/WorldMap'
 import { CATEGORY_INFO } from '../categories'
 import { countUp, esc, fmtInt, fmtKm, heartSvg, replayClass } from '../dom'
 import type { Shell } from '../shell'
+import { sfx, soundToggleHtml, wireSoundToggles } from '../sound'
 import { showPostcard, type PlayedRound } from './postcard'
 import { viewFor, type RoundContext, type RoundHandle } from './rounds'
 
@@ -51,7 +52,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
           <p class="qhint" hidden></p>
         </section>
         <div class="hud-right">
-          <div class="hud-score"><span>Score</span><strong class="score">0</strong></div>
+          <div class="hud-score-row">${soundToggleHtml()}<div class="hud-score"><span>Score</span><strong class="score">0</strong></div></div>
           <span class="kind"></span>
         </div>
         <div class="timer-wrap">
@@ -148,6 +149,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     timerEl.classList.toggle('urgent', filled <= 5 && phase === 'answering')
     timerEl.setAttribute('aria-label', `${filled} seconds left`)
     secsEl.textContent = `${filled}s`
+    if (phase === 'answering' && filled > 0 && filled <= 5) sfx.tick(filled === 1)
   }
 
   function tick() {
@@ -177,6 +179,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     stage.innerHTML = ''
     dock.innerHTML = ''
     handle = viewFor(q).mount(q, ctx)
+    sfx.question()
 
     secondsLeft = ROUND_SECONDS
     shownSegs = -1
@@ -194,6 +197,8 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     shell.root.querySelectorAll<HTMLInputElement | HTMLButtonElement>('.dock-center input, .dock-center button, .board-stage button').forEach((el) => (el.disabled = true))
 
     const outcome = evaluate(q, response, secondsLeft)
+    if (outcome.timedOut) sfx.timeUp()
+    else sfx.lock()
     const view = viewFor(q)
     view.reveal(q, response, outcome, ctx)
 
@@ -206,6 +211,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
         map.setDiscovered(discoveredNumerics())
         map.flash(numerics)
       })
+      later(reducedMotion() ? 0 : 1300, () => sfx.discover())
     }
 
     const lostLife = !isDaily && outcome.costsLife
@@ -251,6 +257,11 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
         <button class="btn btn-primary next">${over ? 'See results →' : 'Next →'}</button>
       </section>`
 
+    // Sounds follow the visual beats: grade jingle as the numbers count, thud as the stamp lands.
+    if (!outcome.timedOut) later(lead, () => ({ PERFECT: sfx.perfect, GREAT: sfx.great, GOOD: sfx.good, MISS: sfx.miss })[outcome.grade]())
+    later(lead + 350 + 120, () => sfx.stamp())
+    if (lostLife) later(lead + 600, () => sfx.hurt())
+
     const kmEl = dock.querySelector<HTMLElement>('.km-count')
     const ptsEl = $('.pts-count', dock)
     if (reduced) {
@@ -290,6 +301,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     // Removal must not depend on `later` (cleared if the player moves on quickly).
     window.setTimeout(() => fly.remove(), 700)
     later(650, () => {
+      sfx.coin()
       countUp(scoreEl, before, before + pts, 500)
       replayClass(scoreBox, 'bump')
     })
@@ -300,6 +312,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     if (config.mode === 'daily') {
       recordDaily(config.key, { score, rounds: played.map(({ q, outcome }) => ({ category: q.category, grade: outcome.grade })) })
     }
+    sfx.results()
     showPostcard(overlay, { config, score, played, newlyFound, nav })
   }
 
@@ -314,6 +327,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
   }
 
   $('.leave').addEventListener('click', () => nav.home())
+  wireSoundToggles(gameRoot)
   document.addEventListener('keydown', onKey)
 
   startRound()

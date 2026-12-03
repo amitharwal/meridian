@@ -58,6 +58,8 @@ src/
     saveDialog.ts          "Save & transfer": show/copy this browser's transfer code, restore (merge) one
     atlas.ts               Atlas screen: fog-of-war map, progress panel, country hover/click cards
     scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts)
+    sound.ts               Retro SFX synthesised with Web Audio (no audio files); `sfx.*` effects,
+                           mute toggle (persisted), menu click blips. Effects are timed to the reveal beats.
     game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries
     game/rounds/*.ts       One RoundView per question type (pin, text, choice, compare, estimate)
     game/postcard.ts       End screen + share

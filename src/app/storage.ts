@@ -18,13 +18,15 @@ interface SaveData {
   /** The player's atlas: ISO3 → date first discovered (YYYY-MM-DD). */
   discovered: Record<string, string>
   difficulty: Difficulty
+  /** Sound effects off. */
+  muted: boolean
   /** Recently asked question keys (`template:key`), newest last — so free play avoids repeats across sessions. */
   recent: string[]
 }
 
 /** Kept from the game's working title (GeoTrivia) — renaming it would wipe everyone's saved progress. */
 const KEY = 'geotrivia:v1'
-const EMPTY: SaveData = { v: 1, daily: {}, discovered: {}, difficulty: 'medium', recent: [] }
+const EMPTY: SaveData = { v: 1, daily: {}, discovered: {}, difficulty: 'medium', muted: false, recent: [] }
 const MAX_RECENT = 400
 
 function load(): SaveData {
@@ -53,6 +55,16 @@ export function getDifficulty(): Difficulty {
 export function setDifficulty(d: Difficulty) {
   const data = load()
   data.difficulty = d
+  save(data)
+}
+
+export function getMuted(): boolean {
+  return load().muted
+}
+
+export function setMuted(muted: boolean) {
+  const data = load()
+  data.muted = muted
   save(data)
 }
 
