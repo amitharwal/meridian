@@ -1,0 +1,48 @@
+/* Design tokens — retro pixel-art game look (inspired by daily-dive style trivia games,
+   with GeoTrivia's own expedition theme): pixel sky, dark "night earth" UI, mint neon,
+   gold/teal chromatic title. Silkscreen for display text, Space Mono for everything else. */
+:root {
+  /* Night UI */
+  --night-950: #040b15;
+  --night-900: #07111f;
+  --night-800: #0c1b2e;
+  --night-700: #13283f;
+  --night-600: #1c3652;
+  --panel: rgba(9, 20, 35, 0.94);
+  --text: #eaf4ef;
+  --text-dim: #93aba3;
+
+  /* Neon + accents */
+  --neon: #5cf2c0;
+  --neon-dim: #2c8f73;
+  --neon-glow: rgba(92, 242, 192, 0.35);
+  --gold: #ffd25e;
+  --teal: #3ed3c3;
+  --rose: #ff6b8a;
+  --lilac: #b49cff;
+
+  /* Sky */
+  --sky-top: #7cc3ec;
+  --sky-mid: #b4def4;
+  --sky-low: #e3f3fb;
+  --title-ink: #fff7df;
+  --subtitle: #1f6f73;
+  --tagline: #4d6b7c;
+
+  /* Map */
+  --sea-center: #0f2c52;
+  --sea-edge: #050f1f;
+  --land-unexplored: #6f7468;
+  --land-ice: #e8eff0;
+  --land-forest5: #4f8a4b;
+  --land-forest4: #6da15c;
+  --land-forest3: #92b672;
+  --land-forest2: #bdbd82;
+  --land-dry: #dcc285;
+
+  /* Type */
+  --pixel: 'Silkscreen', 'Courier New', monospace;
+  --mono: 'Space Mono', ui-monospace, 'Courier New', monospace;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}

@@ -1,0 +1,430 @@
+[
+  {
+    "id": "un-charter",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "The United Nations",
+    "prompt": "In what year did the United Nations Charter come into force?",
+    "answer": "1945",
+    "wrong": [
+      "1919",
+      "1948",
+      "1955"
+    ],
+    "source": {
+      "name": "United Nations",
+      "url": "https://www.un.org/en/about-us/history-of-the-un",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "berlin-wall",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "The Cold War",
+    "prompt": "In what year did the Berlin Wall fall?",
+    "answer": "1989",
+    "wrong": [
+      "1979",
+      "1985",
+      "1991"
+    ],
+    "countryId": "276",
+    "source": {
+      "name": "Britannica",
+      "url": "https://www.britannica.com/topic/Berlin-Wall",
+      "checked": "exists"
+    }
+  },
+  {
+    "id": "us-independence",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "Independence",
+    "prompt": "In 1776, the United States declared independence from which country?",
+    "answer": "Great Britain",
+    "wrong": [
+      "France",
+      "Spain",
+      "The Netherlands"
+    ],
+    "countryId": "840",
+    "source": {
+      "name": "U.S. National Archives",
+      "url": "https://www.archives.gov/founding-docs/declaration-transcript",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "ussr-dissolution",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "The Cold War",
+    "prompt": "In what year was the Soviet Union dissolved?",
+    "answer": "1991",
+    "wrong": [
+      "1985",
+      "1989",
+      "1993"
+    ],
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/milestones/1989-1992/collapse-soviet-union",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "india-independence",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "Independence",
+    "prompt": "In what year did India gain independence from British rule?",
+    "answer": "1947",
+    "wrong": [
+      "1945",
+      "1950",
+      "1957"
+    ],
+    "countryId": "356",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/countries/india",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "ww1-start",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "World War I",
+    "prompt": "In what year did World War I begin?",
+    "answer": "1914",
+    "wrong": [
+      "1912",
+      "1916",
+      "1918"
+    ],
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/milestones/1914-1920/wwi",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "machu-picchu-builders",
+    "status": "draft",
+    "difficulty": "easy",
+    "topic": "Ancient Empires",
+    "prompt": "Which civilization built Machu Picchu?",
+    "answer": "The Inca",
+    "wrong": [
+      "The Maya",
+      "The Aztecs",
+      "The Olmecs"
+    ],
+    "countryId": "604",
+    "source": {
+      "name": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/274",
+      "checked": "exists"
+    }
+  },
+  {
+    "id": "mandela-president",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "South Africa",
+    "prompt": "In what year did Nelson Mandela become President of South Africa?",
+    "answer": "1994",
+    "wrong": [
+      "1989",
+      "1990",
+      "1999"
+    ],
+    "countryId": "710",
+    "source": {
+      "name": "South African Government",
+      "url": "https://www.gov.za/about-sa/history",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "versailles",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "World War I",
+    "prompt": "Which treaty ended World War I between Germany and the Allied Powers?",
+    "answer": "Treaty of Versailles",
+    "wrong": [
+      "Treaty of Paris",
+      "Treaty of Ghent",
+      "Peace of Westphalia"
+    ],
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/milestones/1914-1920/paris-peace",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "maastricht",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "The European Union",
+    "prompt": "The Maastricht Treaty, which created the European Union, took effect in which year?",
+    "answer": "1993",
+    "wrong": [
+      "1957",
+      "1986",
+      "2002"
+    ],
+    "source": {
+      "name": "European Union",
+      "url": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_en",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "south-sudan",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "Independence",
+    "prompt": "In 2011, South Sudan became independent from which country?",
+    "answer": "Sudan",
+    "wrong": [
+      "Ethiopia",
+      "Kenya",
+      "Uganda"
+    ],
+    "countryId": "728",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/countries/south-sudan",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "tenochtitlan",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "Ancient Empires",
+    "prompt": "Tenochtitlan, on the site of today’s Mexico City, was the capital of which empire?",
+    "answer": "The Aztec Empire",
+    "wrong": [
+      "The Inca Empire",
+      "The Maya civilization",
+      "The Olmec civilization"
+    ],
+    "countryId": "484",
+    "source": {
+      "name": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/412",
+      "checked": "exists"
+    }
+  },
+  {
+    "id": "suez-canal",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "Great Canals",
+    "prompt": "In what year did the Suez Canal open?",
+    "answer": "1869",
+    "wrong": [
+      "1856",
+      "1882",
+      "1914"
+    ],
+    "countryId": "818",
+    "source": {
+      "name": "Suez Canal Authority",
+      "url": "https://www.suezcanal.gov.eg/English/About/SuezCanal/Pages/CanalHistory.aspx",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "panama-canal",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "Great Canals",
+    "prompt": "In what year did the Panama Canal open?",
+    "answer": "1914",
+    "wrong": [
+      "1869",
+      "1904",
+      "1920"
+    ],
+    "countryId": "591",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/milestones/1899-1913/panama-canal",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "brasilia-capital",
+    "status": "draft",
+    "difficulty": "medium",
+    "topic": "Capitals",
+    "prompt": "In what year did Brasília replace Rio de Janeiro as Brazil’s capital?",
+    "answer": "1960",
+    "wrong": [
+      "1945",
+      "1950",
+      "1964"
+    ],
+    "countryId": "076",
+    "source": {
+      "name": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/445",
+      "checked": "exists"
+    }
+  },
+  {
+    "id": "treaty-of-rome",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "The European Union",
+    "prompt": "In what year was the Treaty of Rome, founding the European Economic Community, signed?",
+    "answer": "1957",
+    "wrong": [
+      "1949",
+      "1951",
+      "1965"
+    ],
+    "source": {
+      "name": "European Union",
+      "url": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_en",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "bangladesh",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Independence",
+    "prompt": "In what year did Bangladesh gain independence from Pakistan?",
+    "answer": "1971",
+    "wrong": [
+      "1947",
+      "1965",
+      "1975"
+    ],
+    "countryId": "050",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/milestones/1969-1976/south-asia",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "gold-coast",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Independence",
+    "prompt": "Which country, formerly the British colony of the Gold Coast, became independent in 1957?",
+    "answer": "Ghana",
+    "wrong": [
+      "Nigeria",
+      "Kenya",
+      "Sierra Leone"
+    ],
+    "countryId": "288",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/countries/ghana",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "singapore-1965",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Independence",
+    "prompt": "In 1965, Singapore separated from which federation to become fully independent?",
+    "answer": "Malaysia",
+    "wrong": [
+      "Indonesia",
+      "Brunei",
+      "Thailand"
+    ],
+    "countryId": "702",
+    "source": {
+      "name": "U.S. Office of the Historian",
+      "url": "https://history.state.gov/countries/singapore",
+      "checked": "fact"
+    }
+  },
+  {
+    "id": "westphalia",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Treaties",
+    "prompt": "In what year was the Peace of Westphalia, ending the Thirty Years’ War, concluded?",
+    "answer": "1648",
+    "wrong": [
+      "1618",
+      "1713",
+      "1815"
+    ],
+    "source": {
+      "name": "Britannica",
+      "url": "https://www.britannica.com/event/Peace-of-Westphalia",
+      "checked": "none"
+    }
+  },
+  {
+    "id": "tordesillas",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Treaties",
+    "prompt": "The 1494 Treaty of Tordesillas divided newly claimed lands between which two countries?",
+    "answer": "Spain and Portugal",
+    "wrong": [
+      "Spain and France",
+      "England and Portugal",
+      "Spain and the Netherlands"
+    ],
+    "source": {
+      "name": "Britannica",
+      "url": "https://www.britannica.com/event/Treaty-of-Tordesillas",
+      "checked": "none"
+    }
+  },
+  {
+    "id": "congress-of-vienna",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Treaties",
+    "prompt": "The Congress of Vienna (1814–15) redrew Europe’s map after the defeat of which ruler?",
+    "answer": "Napoleon",
+    "wrong": [
+      "Louis XIV",
+      "Frederick the Great",
+      "Kaiser Wilhelm II"
+    ],
+    "source": {
+      "name": "Britannica",
+      "url": "https://www.britannica.com/event/Congress-of-Vienna",
+      "checked": "none"
+    }
+  },
+  {
+    "id": "constantinople",
+    "status": "draft",
+    "difficulty": "hard",
+    "topic": "Ancient Empires",
+    "prompt": "Which city was the capital of the Byzantine Empire?",
+    "answer": "Constantinople",
+    "wrong": [
+      "Rome",
+      "Athens",
+      "Alexandria"
+    ],
+    "countryId": "792",
+    "source": {
+      "name": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/356",
+      "checked": "none"
+    }
+  }
+]

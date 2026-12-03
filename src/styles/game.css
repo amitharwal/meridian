@@ -1,0 +1,118 @@
+/* The shell layers and the in-game HUD + dock. --vis-* (set by ui/shell.ts) is the map area left uncovered. */
+.app { position: fixed; inset: 0; overflow: hidden; background: var(--sea-edge); }
+.map-host { position: absolute; inset: 0; z-index: 1; }
+
+.map-area {
+  position: absolute; z-index: 4; pointer-events: none;
+  top: var(--vis-top, 0); right: var(--vis-right, 0); bottom: var(--vis-bottom, 0); left: var(--vis-left, 0);
+}
+.map-area > * { pointer-events: auto; }
+.app[data-mode='title'] .map-area { display: none; }
+.board-veil { position: absolute; inset: 0; z-index: 3; background: rgba(4, 11, 21, 0.55); pointer-events: none; }
+.board-veil.light { background: rgba(4, 11, 21, 0.28); }
+.board-stage { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; pointer-events: none; }
+.board-stage > * { pointer-events: auto; }
+.board-stage:empty { display: none; }
+.map-tools { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+
+.tooltip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; white-space: nowrap; padding: 6px 10px; background: var(--night-900); border: 1px solid var(--neon-dim); color: var(--text); font-family: var(--pixel); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.tip-tag { color: var(--text-dim); margin-left: 6px; }
+.tip-tag.ok { color: var(--neon); }
+.overlay { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(4, 11, 21, 0.72); }
+
+/* ----- In-game HUD (top) ----- */
+.game-screen { position: absolute; inset: 0; pointer-events: none; }
+.game-screen > * { pointer-events: auto; }
+.hud {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(1180px, calc(100% - 24px));
+  display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr) minmax(150px, 1fr); grid-template-areas: 'left q right' 'timer timer timer';
+  gap: 10px 18px; padding: 12px 16px 12px;
+}
+.hud-left { grid-area: left; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.mode-label { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon); }
+.round-label { font-family: var(--pixel); font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; }
+.progress { display: flex; gap: 5px; }
+.pips span { width: 18px; height: 8px; background: var(--night-700); border: 1px solid var(--night-950); }
+.pips .done { background: var(--neon); }
+.pips .current { background: var(--gold); }
+
+.hud-q { grid-area: q; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; justify-content: center; }
+.prompt { font-family: var(--pixel); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+.qname { font-family: var(--mono); font-weight: 700; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.1; color: #fff; overflow-wrap: anywhere; }
+.qname.long { font-size: clamp(20px, 2vw, 28px); }
+.qhint { font-size: 15px; color: var(--gold); }
+
+.hud-right { grid-area: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hud-score { display: flex; align-items: baseline; gap: 10px; }
+.hud-score span { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+.hud-score strong { font-family: var(--pixel); font-weight: 700; font-size: 30px; line-height: 1; color: var(--gold); text-shadow: 0 0 12px rgba(255, 210, 94, 0.4); font-variant-numeric: tabular-nums; }
+.kind { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neon); border: 1px solid var(--neon-dim); padding: 3px 8px; }
+
+.timer-wrap { grid-area: timer; display: flex; align-items: center; gap: 12px; }
+.timer { flex: 1; height: 12px; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.timer span { background: var(--night-700); }
+.timer span.on { background: var(--neon); box-shadow: 0 0 6px var(--neon-glow); }
+.timer.urgent span.on { background: var(--rose); box-shadow: 0 0 8px rgba(255, 107, 138, 0.6); animation: blink 0.5s steps(2, jump-none) infinite; }
+.secs { min-width: 40px; text-align: right; font-family: var(--pixel); font-size: 16px; }
+
+/* ----- Answer dock (bottom) ----- */
+.dock { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); padding: 14px; }
+.dock-center { display: flex; flex-direction: column; gap: 10px; }
+.lockin { width: 100%; min-height: 58px; font-size: 18px; }
+.dock-hint { text-align: center; font-family: var(--pixel); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); padding: 8px 0; }
+
+.answer-form { display: flex; gap: 10px; align-items: stretch; }
+.answer-field { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 14px; background: var(--night-950); border: 2px solid var(--neon-dim); }
+.answer-field:focus-within { border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); }
+.answer-field .label { font-size: 10px; }
+.answer-field input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: #fff; font-family: var(--mono); font-weight: 700; font-size: 24px; caret-color: var(--neon); }
+.answer-form .btn { min-height: 62px; }
+.estimate-form { flex-direction: column; }
+.estimate-form .estimate-row { display: flex; gap: 10px; }
+.readback { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.1em; color: var(--neon); }
+.readback.bad { color: var(--rose); }
+.estimate-help { font-size: 13px; color: var(--text-dim); text-align: center; }
+
+/* ----- Result card (in the dock) ----- */
+.result { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.result-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-right: 110px; }
+.result-headline { font-family: var(--pixel); font-weight: 700; font-size: 24px; letter-spacing: 0.06em; text-transform: uppercase; }
+.result-pts { font-family: var(--pixel); font-size: 22px; color: var(--gold); }
+.result-detail { font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text); }
+.result-detail b { color: var(--neon); }
+.result-detail .src { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--neon-dim); color: var(--text-dim); }
+.result-detail a { color: var(--neon); }
+.result-found { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.result-found b { color: #fff; }
+.result .next { width: 100%; margin-top: 4px; }
+.stamp {
+  position: absolute; right: 0; top: -4px; z-index: 2; padding: 3px 10px;
+  font-family: var(--pixel); font-weight: 700; font-size: 16px; letter-spacing: 0.12em;
+  border: 3px double currentColor; background: var(--night-900); rotate: -6deg;
+  animation: stamp-slam 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.stamp.grade-perfect { color: var(--neon); text-shadow: 0 0 10px var(--neon-glow); }
+.stamp.grade-great { color: var(--neon); }
+.stamp.grade-good { color: var(--gold); }
+.stamp.grade-miss { color: var(--rose); }
+.fly-pts {
+  position: fixed; z-index: 70; pointer-events: none; padding: 0 8px;
+  font-family: var(--pixel); font-weight: 700; font-size: 22px; color: var(--night-900); background: var(--gold);
+  transition: transform 600ms cubic-bezier(0.5, 0, 0.3, 1), opacity 600ms ease-in;
+}
+
+@media (max-width: 760px) {
+  .hud { top: 8px; width: calc(100% - 16px); grid-template-columns: 1fr auto; grid-template-areas: 'left right' 'q q' 'timer timer'; padding: 10px 12px; gap: 6px 10px; }
+  .hud-left { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .hud-left .leave { min-height: 32px; padding: 0 10px; }
+  .mode-label { display: none; }
+  .kind { display: none; }
+  .hud-score strong { font-size: 22px; }
+  .dock { bottom: 8px; width: calc(100% - 16px); padding: 10px; }
+  .answer-form { flex-direction: column; }
+  .answer-form .btn { min-height: 52px; }
+  .estimate-form .estimate-row { flex-direction: column; }
+  .result-headline { font-size: 18px; }
+  .result-detail { font-size: 14px; }
+  .map-tools { right: 8px; bottom: 8px; }
+}
