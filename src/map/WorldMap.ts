@@ -221,7 +221,9 @@ export class WorldMap {
     this.answerPin?.remove()
     cancelAnimationFrame(this.lineAnim)
     const g = this.guess
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Same rule as app/motion.ts (the map can't import from app/): the in-game setting wins over the device's.
+    const pref = document.documentElement.dataset.motion
+    const reduced = pref === 'reduce' || (pref !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     const drawMs = g && animate && !reduced ? LINE_DRAW_MS : 0
     this.answerPin = this.makePin('pin-answer pin-pop', '<span class="answer-ring"></span>')
     this.answerPin.firstElementChild!.setAttribute('style', `animation-delay: ${drawMs}ms`)
