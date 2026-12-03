@@ -20,7 +20,16 @@ import { showPostcard, type PlayedRound } from './postcard'
 import { viewFor, type RoundContext, type RoundHandle } from './rounds'
 
 export type GameConfig =
-  | { mode: 'daily'; key: string; number: number; questions: Question[] }
+  | {
+      mode: 'daily'
+      key: string
+      number: number
+      questions: Question[]
+      /** Played from the archive, after its day: recorded, but doesn't count toward streaks. */
+      archive?: boolean
+      /** A replay of a daily already played: nothing is recorded. */
+      practice?: boolean
+    }
   | { mode: 'free'; category: CategoryChoice; difficulty: Difficulty; next: () => Question }
 
 /** A free-play game whose deck avoids questions the player saw recently (even in earlier sessions). */
@@ -107,7 +116,9 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
   }
 
   $('.mode-label').textContent =
-    config.mode === 'daily' ? `Daily #${config.number}` : `${CATEGORY_INFO[config.category].name} · ${config.difficulty}`
+    config.mode === 'daily'
+      ? `Daily #${config.number}${config.practice ? ' · practice' : config.archive ? ' · archive' : ''}`
+      : `${CATEGORY_INFO[config.category].name} · ${config.difficulty}`
 
   // ---------- HUD ----------
 
@@ -309,8 +320,12 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
 
   function endGame() {
     clearTimers()
-    if (config.mode === 'daily') {
-      recordDaily(config.key, { score, rounds: played.map(({ q, outcome }) => ({ category: q.category, grade: outcome.grade })) })
+    if (config.mode === 'daily' && !config.practice) {
+      recordDaily(config.key, {
+        score,
+        rounds: played.map(({ q, outcome }) => ({ category: q.category, grade: outcome.grade })),
+        ...(config.archive ? { late: true } : {}),
+      })
     }
     sfx.results()
     showPostcard(overlay, { config, score, played, newlyFound, nav })

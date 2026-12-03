@@ -1,7 +1,7 @@
 [
   {
     "id": "un-charter",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "The United Nations",
     "prompt": "In what year did the United Nations Charter come into force?",
@@ -19,7 +19,7 @@
   },
   {
     "id": "berlin-wall",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "The Cold War",
     "prompt": "In what year did the Berlin Wall fall?",
@@ -38,7 +38,7 @@
   },
   {
     "id": "us-independence",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "Independence",
     "prompt": "In 1776, the United States declared independence from which country?",
@@ -57,7 +57,7 @@
   },
   {
     "id": "ussr-dissolution",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "The Cold War",
     "prompt": "In what year was the Soviet Union dissolved?",
@@ -75,7 +75,7 @@
   },
   {
     "id": "india-independence",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "Independence",
     "prompt": "In what year did India gain independence from British rule?",
@@ -94,7 +94,7 @@
   },
   {
     "id": "ww1-start",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "World War I",
     "prompt": "In what year did World War I begin?",
@@ -112,7 +112,7 @@
   },
   {
     "id": "machu-picchu-builders",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "easy",
     "topic": "Ancient Empires",
     "prompt": "Which civilization built Machu Picchu?",
@@ -131,7 +131,7 @@
   },
   {
     "id": "mandela-president",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "South Africa",
     "prompt": "In what year did Nelson Mandela become President of South Africa?",
@@ -150,7 +150,7 @@
   },
   {
     "id": "versailles",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "World War I",
     "prompt": "Which treaty ended World War I between Germany and the Allied Powers?",
@@ -168,7 +168,7 @@
   },
   {
     "id": "maastricht",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "The European Union",
     "prompt": "The Maastricht Treaty, which created the European Union, took effect in which year?",
@@ -186,7 +186,7 @@
   },
   {
     "id": "south-sudan",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "Independence",
     "prompt": "In 2011, South Sudan became independent from which country?",
@@ -205,7 +205,7 @@
   },
   {
     "id": "tenochtitlan",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "Ancient Empires",
     "prompt": "Tenochtitlan, on the site of today’s Mexico City, was the capital of which empire?",
@@ -224,7 +224,7 @@
   },
   {
     "id": "suez-canal",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "Great Canals",
     "prompt": "In what year did the Suez Canal open?",
@@ -243,7 +243,7 @@
   },
   {
     "id": "panama-canal",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "Great Canals",
     "prompt": "In what year did the Panama Canal open?",
@@ -262,7 +262,7 @@
   },
   {
     "id": "brasilia-capital",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "medium",
     "topic": "Capitals",
     "prompt": "In what year did Brasília replace Rio de Janeiro as Brazil’s capital?",
@@ -281,7 +281,7 @@
   },
   {
     "id": "treaty-of-rome",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "The European Union",
     "prompt": "In what year was the Treaty of Rome, founding the European Economic Community, signed?",
@@ -299,7 +299,7 @@
   },
   {
     "id": "bangladesh",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Independence",
     "prompt": "In what year did Bangladesh gain independence from Pakistan?",
@@ -318,7 +318,7 @@
   },
   {
     "id": "gold-coast",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Independence",
     "prompt": "Which country, formerly the British colony of the Gold Coast, became independent in 1957?",
@@ -337,7 +337,7 @@
   },
   {
     "id": "singapore-1965",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Independence",
     "prompt": "In 1965, Singapore separated from which federation to become fully independent?",
@@ -356,7 +356,7 @@
   },
   {
     "id": "westphalia",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Treaties",
     "prompt": "In what year was the Peace of Westphalia, ending the Thirty Years’ War, concluded?",
@@ -374,7 +374,7 @@
   },
   {
     "id": "tordesillas",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Treaties",
     "prompt": "The 1494 Treaty of Tordesillas divided newly claimed lands between which two countries?",
@@ -392,7 +392,7 @@
   },
   {
     "id": "congress-of-vienna",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Treaties",
     "prompt": "The Congress of Vienna (1814–15) redrew Europe’s map after the defeat of which ruler?",
@@ -410,7 +410,7 @@
   },
   {
     "id": "constantinople",
-    "status": "draft",
+    "status": "approved",
     "difficulty": "hard",
     "topic": "Ancient Empires",
     "prompt": "Which city was the capital of the Byzantine Empire?",
