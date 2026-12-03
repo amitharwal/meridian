@@ -11,8 +11,10 @@ describe('border run', () => {
     const r = createRun('easy', seeded('t'))
     expect(neighborsOf(r.current).length).toBeGreaterThanOrEqual(3)
   })
-  it('only counts UN members as neighbours', () => {
+  it('only counts countries in the game as neighbours (territories are skipped)', () => {
     expect(neighborsOf('CHN')).not.toContain('HKG')
+    expect(neighborsOf('ISR')).toContain('PSE')
+    expect(neighborsOf('PSE')).toEqual(expect.arrayContaining(['ISR', 'EGY', 'JOR']))
     expect(neighborsOf('FRA')).toEqual(expect.arrayContaining(['DEU', 'ESP', 'BRA']))
   })
   it('matches typed names typo-tolerantly but never confuses similar countries', () => {
@@ -22,6 +24,11 @@ describe('border run', () => {
     expect(matchCountry('Australia')?.iso3).toBe('AUS')
     expect(matchCountry('Germny')?.iso3).toBe('DEU')
     expect(matchCountry('Atlantis')).toBeNull()
+    expect(matchCountry('Palestine')?.iso3).toBe('PSE')
+    expect(matchCountry('State of Palestine')?.iso3).toBe('PSE')
+  })
+  it('accepts Palestine as a neighbour of Israel', () => {
+    expect(judge(run(['EGY', 'ISR']), 'Palestine')).toMatchObject({ kind: 'hop', from: 'ISR' })
   })
   it('judges hops, branches, repeats and misses', () => {
     const r = run(['FRA', 'DEU', 'POL', 'CZE', 'AUT'])

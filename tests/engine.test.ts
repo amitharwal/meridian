@@ -17,8 +17,9 @@ const names = (iso3: string) => countryByIso3(iso3)!.names
 const decoysFor = (iso3: string) => COUNTRIES.flatMap((c) => (c.iso3 === iso3 ? [] : c.names))
 
 describe('data', () => {
-  it('covers the 193 UN members, each with a tier', () => {
-    expect(COUNTRIES).toHaveLength(193)
+  it('covers the 193 UN members plus Palestine, each with a tier', () => {
+    expect(COUNTRIES).toHaveLength(194)
+    expect(COUNTRIES.filter((c) => !c.unMember).map((c) => c.iso3)).toEqual(['PSE'])
     expect(COUNTRIES.every((c) => c.tier)).toBe(true)
   })
   it('describes exactly the statistics the data build fetches', () => {
@@ -191,7 +192,7 @@ describe('atlas', () => {
     expect(discoveriesFrom(q, good)).toEqual(q.about)
     expect(discoveriesFrom(q, miss)).toEqual([])
   })
-  it('tracks progress by region across all 193 countries', () => {
+  it('tracks progress by region across every country', () => {
     const regions = regionProgress(new Set(['FRA', 'KEN']))
     expect(regions.reduce((n, r) => n + r.total, 0)).toBe(ATLAS_TOTAL)
     expect(regions.reduce((n, r) => n + r.found, 0)).toBe(2)
@@ -234,5 +235,26 @@ describe('passport stamps', () => {
     expect(some).toEqual(expect.arrayContaining(['first-steps', 'bullseye', 'explorer-10', 'streak-3', 'expedition']))
     expect(some).not.toContain('sharpshooter')
     expect(new Set(STAMPS.map((s) => s.id)).size).toBe(STAMPS.length)
+  })
+})
+
+describe('countries added after launch', () => {
+  it('only reach the daily from their start date, so past dailies never change', async () => {
+    const { COUNTRY_SINCE, questionCountries, withQuestionEra } = await import('../src/engine/countries')
+    const { dailyQuestions } = await import('../src/engine/daily')
+    const since = COUNTRY_SINCE.PSE
+    expect(withQuestionEra('2026-12-03', () => questionCountries().some((c) => c.iso3 === 'PSE'))).toBe(false)
+    expect(withQuestionEra(since, () => questionCountries().some((c) => c.iso3 === 'PSE'))).toBe(true)
+    // Outside a daily, free play sees every country.
+    expect(questionCountries().some((c) => c.iso3 === 'PSE')).toBe(true)
+    // Launch dailies, as first published.
+    expect(dailyQuestions('2026-12-01').map((q) => q.id)).toEqual(['compare-gdp:VUT-COM', 'compare-area:BRA-ARE', 'capital-of:SDN', 'estimate-population:PER', 'flag-pick:GRC'])
+    expect(dailyQuestions('2026-12-02').map((q) => q.id)).toEqual(['compare-gdp:AZE-SLV', 'flag-pick:THA', 'compare-over65:SYR-AZE', 'capital-of:LCA', 'compare-forest:KAZ-IDN'])
+  })
+  it('asks about Palestine like any other country (but no capital question: it is contested, as for Israel)', async () => {
+    const { TEMPLATES } = await import('../src/engine/templates')
+    const withPse = TEMPLATES.filter((t) => t.keys('hard').some((k) => k.split(/[-:]/).includes('PSE'))).map((t) => t.id)
+    expect(withPse).toEqual(expect.arrayContaining(['flag-name', 'where-country']))
+    expect(withPse).not.toContain('capital-of')
   })
 })

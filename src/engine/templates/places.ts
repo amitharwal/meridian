@@ -1,5 +1,5 @@
 // Map questions: find capitals and countries on the map, and land borders.
-import { countryByIso3, COUNTRIES } from '../countries'
+import { countryByIso3, questionCountries } from '../countries'
 import { sample, shuffle } from '../random'
 import { statOf } from '../stats'
 import type { Difficulty } from '../types'
@@ -44,7 +44,11 @@ export const whereCountry = countryTemplate({
   }),
 })
 
-const unNeighbors = (iso3s: string[]) => iso3s.map(countryByIso3).filter((n) => n?.onMap) as NonNullable<ReturnType<typeof countryByIso3>>[]
+/** Neighbours that are in the current question pool (so a past daily never gains a new answer). */
+const unNeighbors = (iso3s: string[]) => {
+  const pool = new Set(questionCountries().map((c) => c.iso3))
+  return iso3s.filter((n) => pool.has(n)).map(countryByIso3).filter((n) => n?.onMap) as NonNullable<ReturnType<typeof countryByIso3>>[]
+}
 
 export const neighbor = countryTemplate({
   id: 'neighbor',
@@ -56,7 +60,7 @@ export const neighbor = countryTemplate({
     // Prefer a same-region neighbour (France → Spain rather than Brazil via French Guiana).
     const local = borders.filter((n) => n.region === c.region)
     const answer = shuffle(local.length ? local : borders, rand)[0]
-    const notBordering = COUNTRIES.filter((o) => o !== c && o.onMap && !c.neighbors.includes(o.iso3))
+    const notBordering = questionCountries().filter((o) => o !== c && o.onMap && !c.neighbors.includes(o.iso3))
     const nearby = notBordering.filter((o) => o.region === c.region)
     const wrong = sample(nearby.length >= 3 ? nearby : notBordering, 3, rand)
     const options = shuffle([answer, ...wrong], rand)
