@@ -28,7 +28,7 @@ CI (`.github/workflows/deploy.yml`) runs tests and build, then deploys to Pages 
 
 ```
 scripts/build-data.mjs     Data pipeline → src/data/generated/countries.json + public/flags/
-scripts/build-relief.mjs   Relief pipeline → public/map/relief.png (Equal Earth, pre-projected)
+scripts/build-relief.mjs   Relief pipeline → public/map/relief.png (Mercator, pre-projected; sampled into the pixel shading)
 src/
   main.ts                  Entry: creates the shell, then shows title ↔ atlas ↔ game in it
   app/                     Browser glue: storage.ts (localStorage: atlas, dailies, settings, stamps), transfer.ts
@@ -51,9 +51,10 @@ src/
     atlas.ts               Discovery rules (a non-MISS answer discovers the question's `about` countries)
     achievements.ts        Passport stamps: STAMPS list + earned rules (append one to add a stamp)
     borderRun.ts           Border Run rules: start countries, typed-name matching, hop/branch judging, points
-  map/WorldMap.ts          The one persistent Mercator map: fog of war, highlights, pins, insets, Border Run trail
-                           (setTrail) and neighbourhood framing (frameCountries) — see Performance rules
-  map/landStyle.ts         Land colours: forest-cover tints for discovered countries, stone for unexplored
+  map/WorldMap.ts          The one persistent Mercator map, pixel art on a canvas: fog of war, highlights, pins,
+                           insets, Border Run trail (setTrail), neighbourhood framing (frameCountries) — see "The map"
+  map/raster.ts            Shapes → pixel grid (country per cell, sea distance, coast/border flags); raster.worker.ts runs it
+  map/landStyle.ts         Pixel-map colours: forest-cover tints, fog, sea bands, sand coast, highlight tones
   ui/                      DOM: screens and widgets
     shell.ts               Persistent layout: world map + title scenery + `.screen` layer + overlays.
                            Screens call `frameMapAround({top, bottom, left…})` so the map frames the
@@ -126,20 +127,25 @@ accepted). Figures older than `MIN_STAT_YEAR` (2018) are not asked. The output
 JSON is committed; never edit it by hand. The daily is seeded by date, so a data
 refresh can change days that haven't happened yet — fine, but don't refresh mid-day.
 
-## Performance rules (the map)
+## The map (pixel art, drawn natively)
 
-The player base includes Firefox, where big SVGs are expensive to re-rasterize.
-`WorldMap` therefore: moves the already-painted SVG with a CSS transform during
-pans, hides it during any scale change (a low-res canvas underlay stands in),
-and re-renders once when the gesture ends ("commit"). It uses 1:110m shapes when
-zoomed out and 1:50m when zoomed in. **Never put continuous CSS/SMIL animations
-inside the map SVG**, and keep moving overlays (pins, the guess line) in the
-light screen-space layers. Don't animate detailed country shapes (e.g. `map.flash`)
-while the map is gliding: in Firefox it tripled the stalls on every Border Run hop.
-Highlights are also painted on a small canvas (`hlUnderlay`, sized to their bounding box)
-so they stay visible while the SVG is hidden mid-zoom; recolouring the whole map
-(`setDiscovered`) costs ~100 ms, so don't call it per answer. Verify changes by measuring frame times in Firefox
-(puppeteer-core can drive the installed Firefox).
+Players reported the old SVG map as slow (Firefox stalled 100–200 ms on zooms), so since
+2026-12-02 the map is **pixel art on a canvas** (owner's choice: "Classic" pixel size, sand coast):
+
+- `map/raster.ts` turns the Natural Earth 1:50m shapes into a grid `GRID_WIDTH` (2048) cells
+  wide — country per cell (exact scanline fill; microstates get ≥1 cell), distance to land,
+  coast/border/edge flags. It runs in a Web Worker (`raster.worker.ts`) at load; the main
+  thread posts it the topology, so the data isn't bundled twice.
+- `WorldMap` paints the grid once into an off-screen image (colours in `landStyle.ts`), then
+  each frame is **one `drawImage`** with the pan/zoom transform, nearest-neighbour above one
+  cell per screen pixel. Discoveries, highlights and flashes repaint only that country's cells
+  (`paintCountry`) — never repaint everything per answer.
+- Pins, the guess line and the Border Run trail are light overlays above the canvas.
+  Hit-testing for hover/click reads the grid (what the player sees); **scoring never does** —
+  it uses exact lat/lon against the real shapes in `engine/geo.ts`.
+- Measured on the canvas map: 60 fps with no frame over ~18 ms in Firefox and Chrome during
+  zooms and Border Run glides. Verify changes the same way (puppeteer-core can drive the
+  installed Firefox) — e.g. avoid per-frame work that scales with the number of cells.
 
 ## Product decisions (made with the project owner — keep unless asked)
 
@@ -170,8 +176,9 @@ so they stay visible while the SVG is hidden mid-zoom; recolouring the whole map
   geography theming"): retro pixel-art **game** feel. Title screen = pixel sky/sun/clouds,
   hot-air balloon, pixel mountains + pines, dark "earth" below with contour lines; big
   **Silkscreen** title with gold/teal chromatic offset; **Space Mono** body; dark night panels
-  with **mint neon** (#5cf2c0) borders/glow; CRT scanlines. Map: **Mercator**, navy sea,
-  forest-tinted land + relief, fogged stone for undiscovered countries. Keep it inspired-by,
+  with **mint neon** (#5cf2c0) borders/glow; CRT scanlines. Map: **Mercator pixel art**
+  (2026-12-02: "Classic" pixel size, **sand** coastline), dithered navy sea bands, forest-tinted
+  land with dithered relief, hatched fog over undiscovered countries. Keep it inspired-by,
   never a copy of Krillion's name, art, wording or mechanics (no boat/fish/"descent").
 - CRT scanlines: full-screen only on the title screen. Over the moving map a full-screen
   overlay halves Firefox's pan frame rate — in game/atlas they're drawn inside panels instead.
