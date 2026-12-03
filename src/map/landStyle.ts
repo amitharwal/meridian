@@ -10,13 +10,13 @@ export const LAND_TONES: LandTone[] = ['unexplored', 'ice', 'forest5', 'forest4'
 
 /** Fallback colours (the CSS custom properties --land-<tone> override them in the SVG). */
 export const LAND_COLORS: Record<LandTone, string> = {
-  unexplored: '#cbc5b6',
-  ice: '#eef3f2',
-  forest5: '#5f9157',
-  forest4: '#7fa96a',
-  forest3: '#a3bd7f',
-  forest2: '#c8c690',
-  dry: '#e4c98f',
+  unexplored: '#22344a',
+  ice: '#cfe3ea',
+  forest5: '#2f8156',
+  forest4: '#4c9c63',
+  forest3: '#7cb46c',
+  forest2: '#b0b467',
+  dry: '#d0a95a',
 }
 
 /** Antarctica, Greenland, French Southern Lands, South Georgia. */

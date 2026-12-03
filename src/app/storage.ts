@@ -3,6 +3,7 @@
 import { COUNTRIES } from '../engine/countries'
 import { addDays } from '../engine/daily'
 import type { Category, Difficulty, Grade } from '../engine/types'
+import { decodeProgress, encodeProgress, mergeProgress } from './transfer'
 
 /** A finished daily, kept so the homepage can show (and re-share) the result. */
 export interface DailyRecord {
@@ -21,6 +22,7 @@ interface SaveData {
   recent: string[]
 }
 
+/** Kept from the game's working title (GeoTrivia) — renaming it would wipe everyone's saved progress. */
 const KEY = 'geotrivia:v1'
 const EMPTY: SaveData = { v: 1, daily: {}, discovered: {}, difficulty: 'medium', recent: [] }
 const MAX_RECENT = 400
@@ -91,6 +93,22 @@ export function discover(iso3s: string[], dateKey: string): string[] {
   for (const c of fresh) data.discovered[c] = dateKey
   if (fresh.length) save(data)
   return fresh
+}
+
+/** A transfer code holding this browser's atlas and daily history. */
+export function exportProgress(): string {
+  const { discovered, daily } = load()
+  return encodeProgress({ discovered, daily })
+}
+
+/** Merge progress from a transfer code into this browser. Throws a readable Error for bad codes. */
+export function importProgress(code: string): { addedCountries: number; addedDailies: number } {
+  const data = load()
+  const { merged, addedCountries, addedDailies } = mergeProgress({ discovered: data.discovered, daily: data.daily }, decodeProgress(code))
+  data.discovered = merged.discovered
+  data.daily = merged.daily
+  save(data)
+  return { addedCountries, addedDailies }
 }
 
 export interface Stats {
