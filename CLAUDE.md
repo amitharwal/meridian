@@ -31,8 +31,9 @@ scripts/build-data.mjs     Data pipeline → src/data/generated/countries.json +
 scripts/build-relief.mjs   Relief pipeline → public/map/relief.png (Equal Earth, pre-projected)
 src/
   main.ts                  Entry: creates the shell, then shows title ↔ atlas ↔ game in it
-  app/                     Browser glue: storage.ts (localStorage: atlas, dailies, prefs), transfer.ts (transfer
-                           codes: copy progress between devices, no accounts), nav.ts (navigation type)
+  app/                     Browser glue: storage.ts (localStorage: atlas, dailies, settings, stamps), transfer.ts
+                           (transfer codes: copy progress between devices, no accounts), nav.ts (navigation type),
+                           stamps.ts (records round tallies, awards passport stamps), motion.ts (reducedMotion())
   brand.ts                 GAME_NAME — the display name ("Meridian")
   engine/                  PURE GAME LOGIC — no DOM. Unit-tested. Everything game-rule related lives here.
     types.ts               Question/Outcome/Category types — start here
@@ -47,6 +48,7 @@ src/
     answers.ts             Typo-tolerant matching, number shorthand parsing
     share.ts               Spoiler-free share text
     atlas.ts               Discovery rules (a non-MISS answer discovers the question's `about` countries)
+    achievements.ts        Passport stamps: STAMPS list + earned rules (append one to add a stamp)
   map/WorldMap.ts          The one persistent Mercator map: fog of war, highlights, pins, insets (see Performance rules)
   map/landStyle.ts         Land colours: forest-cover tints for discovered countries, stone for unexplored
   ui/                      DOM: screens and widgets
@@ -58,10 +60,17 @@ src/
     saveDialog.ts          "Save & transfer": show/copy this browser's transfer code, restore (merge) one
     archive.ts             Archive calendar of past dailies: play missed days (recorded `late`), practice replays
     atlas.ts               Atlas screen: fog-of-war map, progress panel, country hover/click cards
-    scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts)
+    scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts). The title sky has
+                           four times of day (dawn/day/dusk/night) via <html data-sky>, following the local clock
+    settings.ts            Settings dialog (gear button): volume, CRT, motion, colourblind grades, sky, shortcuts.
+                           Applied as <html data-motion|crt|cb|sky> attributes that CSS reads
+    passport.ts            Passport dialog + in-game "New stamp" toasts
     sound.ts               Retro SFX synthesised with Web Audio (no audio files); `sfx.*` effects,
                            mute toggle (persisted), menu click blips. Effects are timed to the reveal beats.
-    game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries
+    game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries.
+                           Dailies open with a 3-2-1 countdown and a "STOP n / 5" card per round — the timer
+                           starts after the card, so intros never cost answering time
+    game/route.ts          The daily's route bar (balloon hopping between stops, finished stops in grade colours)
     game/rounds/*.ts       One RoundView per question type (pin, text, choice, compare, estimate)
     game/postcard.ts       End screen + share
     categories.ts          Category names, colours, pixel icons
@@ -160,4 +169,7 @@ light screen-space layers. Verify changes by measuring frame times in Firefox
 - TypeScript strict; no framework. Screens are `mount(app, …) → unmount()` functions.
 - Keep the engine pure and tested; put browser APIs in `app/` or `ui/`.
 - Escape any data-derived text inserted as HTML with `esc()` (`ui/dom.ts`).
-- Respect `prefers-reduced-motion` for every animation.
+- Respect reduced motion for every animation: use `reducedMotion()` (app/motion.ts) in TS — it honours
+  Settings → Motion as well as the device — and the CSS in motion.css covers stylesheet animations.
+- Grade colours come from `--grade-great/good/miss` (base.css), never `--neon/--gold/--rose` directly,
+  so Settings → Colourblind grades can swap them.

@@ -3,7 +3,7 @@
 //
 // Browsers only allow audio after a user gesture; every effect here is triggered
 // by (or after) a click or key press, and the AudioContext is created lazily.
-import { getMuted, setMuted } from '../app/storage'
+import { getMuted, getSettings, setMuted } from '../app/storage'
 import { sprite } from './pixel'
 
 type Wave = OscillatorType
@@ -23,6 +23,13 @@ const MASTER_VOLUME = 0.16
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let muted = getMuted()
+let volume = getSettings().volume
+
+/** Settings → Sound volume (0–1). */
+export function setVolume(v: number) {
+  volume = v
+  if (master) master.gain.value = MASTER_VOLUME * volume
+}
 
 function audio(): AudioContext | null {
   if (muted) return null
@@ -31,7 +38,7 @@ function audio(): AudioContext | null {
     if (!AC) return null
     ctx = new AC()
     master = ctx.createGain()
-    master.gain.value = MASTER_VOLUME
+    master.gain.value = MASTER_VOLUME * volume
     master.connect(ctx.destination)
   }
   if (ctx.state === 'suspended') void ctx.resume()
@@ -94,6 +101,11 @@ export const sfx = {
   discover: () => play(arp([N.G5, N.C6, N.E6, N.G6], 0.05, 0.12, 'triangle', 0.6)),
   /** End of game. */
   results: () => play([...arp([N.C5, N.G4, N.C5, N.E5, N.G5], 0.11, 0.12), { f: N.C6, at: 0.55, dur: 0.45, vol: 0.8 }]),
+  /** Countdown before the daily: 3, 2, 1… */
+  count: () => play([{ f: 440, at: 0, dur: 0.09, vol: 0.5 }]),
+  go: () => play([{ f: 880, at: 0, dur: 0.18, vol: 0.6 }, { f: 1320, at: 0, dur: 0.18, wave: 'triangle', vol: 0.4 }]),
+  /** A passport stamp earned: thud, then a bright jingle. */
+  stampEarned: () => play([{ f: 150, to: 60, at: 0, dur: 0.12, vol: 0.6 }, ...arp([N.E5, N.A5, N.C6, N.E6], 0.07, 0.1, 'square', 0.55).map((n) => ({ ...n, at: n.at + 0.14 }))]),
   /** Tapping a country on the atlas. */
   select: () => play([{ f: 660, at: 0, dur: 0.05, wave: 'triangle', vol: 0.5 }]),
 }

@@ -32,9 +32,35 @@
 .mode-label { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon); }
 .round-label { font-family: var(--pixel); font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; }
 .progress { display: flex; gap: 5px; }
-.pips span { width: 18px; height: 8px; background: var(--night-700); border: 1px solid var(--night-950); }
-.pips .done { background: var(--neon); }
-.pips .current { background: var(--gold); }
+/* Daily route bar (ui/game/route.ts). */
+.progress.route { width: 100%; max-width: 240px; }
+.route-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.rt-trail, .rt-walked { fill: none; stroke-width: 3; stroke-dasharray: 4 4; }
+.rt-trail { stroke: var(--night-600); }
+.rt-walked { stroke: var(--neon); }
+.rs { stroke: var(--night-950); stroke-width: 2; fill: var(--night-700); }
+.rs.rs-great { fill: var(--grade-great); }
+.rs.rs-good { fill: var(--grade-good); }
+.rs.rs-miss { fill: var(--grade-miss); }
+.rs.rs-now { fill: var(--gold); }
+.rs-n { font-family: var(--pixel); font-size: 9px; text-anchor: middle; fill: var(--night-900); }
+.rs-n.rs-todo { fill: var(--text-dim); }
+.rb-env { fill: #e8553e; } .rb-stripe { fill: #f6e7c8; } .rb-rope { fill: var(--text-dim); } .rb-basket { fill: #8a5a2b; }
+.route-balloon.hop { animation: hop 520ms cubic-bezier(0.4, 0, 0.3, 1) both; }
+@keyframes hop { from { translate: calc(var(--hop) * -1) 0; } 50% { translate: calc(var(--hop) * -0.5) -7px; } to { translate: 0 0; } }
+
+/* Daily intro: 3-2-1 countdown and the "STOP n / 5" card, centred in the visible map. */
+.intro { position: absolute; z-index: 6; top: var(--vis-top, 0); right: var(--vis-right, 0); bottom: var(--vis-bottom, 0); left: var(--vis-left, 0); display: grid; place-items: center; pointer-events: none; }
+.intro:empty { display: none; }
+.count-num { font-family: var(--pixel); font-weight: 700; font-size: clamp(80px, 14vw, 160px); line-height: 1; color: var(--title-ink); text-shadow: -0.05em 0 0 var(--gold), 0.05em 0 0 var(--teal), 0 0.08em 0 var(--night-950); animation: count-pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes count-pop { from { scale: 1.8; opacity: 0; } 40% { opacity: 1; } to { scale: 1; opacity: 1; } }
+.stop-card { display: flex; align-items: center; gap: 18px; padding: 18px 28px; }
+.stop-card.wipe { animation: stop-wipe 900ms steps(12) both; }
+@keyframes stop-wipe { 0% { clip-path: inset(0 100% 0 0); } 22%, 78% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+.sc-icon { width: 58px; height: 58px; display: grid; place-items: center; fill: var(--night-900); border: 2px solid var(--night-950); }
+.sc-k { display: block; font-family: var(--pixel); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.sc-v { display: block; font-family: var(--pixel); font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.05; }
+.sc-s { display: block; font-size: 13px; color: var(--text-dim); }
 
 .hud-q { grid-area: q; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; justify-content: center; }
 .prompt { font-family: var(--pixel); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
@@ -44,7 +70,8 @@
 
 .hud-right { grid-area: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .hud-score-row { display: flex; align-items: center; gap: 12px; }
-.hud-score-row .sound-toggle { width: 34px; height: 34px; }
+.hud-score-row .sound-toggle, .hud-score-row .open-settings { width: 34px; height: 34px; }
+.hud-score-row { gap: 8px; } .hud-score { margin-left: 4px; }
 .hud-score { display: flex; align-items: baseline; gap: 10px; }
 .hud-score span { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
 .hud-score strong { font-family: var(--pixel); font-weight: 700; font-size: 30px; line-height: 1; color: var(--gold); text-shadow: 0 0 12px rgba(255, 210, 94, 0.4); font-variant-numeric: tabular-nums; }
@@ -93,10 +120,10 @@
   border: 3px double currentColor; background: var(--night-900); rotate: -6deg;
   animation: stamp-slam 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
-.stamp.grade-perfect { color: var(--neon); text-shadow: 0 0 10px var(--neon-glow); }
-.stamp.grade-great { color: var(--neon); }
-.stamp.grade-good { color: var(--gold); }
-.stamp.grade-miss { color: var(--rose); }
+.stamp.grade-perfect { color: var(--grade-great); text-shadow: 0 0 10px color-mix(in srgb, var(--grade-great) 40%, transparent); }
+.stamp.grade-great { color: var(--grade-great); }
+.stamp.grade-good { color: var(--grade-good); }
+.stamp.grade-miss { color: var(--grade-miss); }
 .fly-pts {
   position: fixed; z-index: 70; pointer-events: none; padding: 0 8px;
   font-family: var(--pixel); font-weight: 700; font-size: 22px; color: var(--night-900); background: var(--gold);
@@ -117,4 +144,14 @@
   .result-headline { font-size: 18px; }
   .result-detail { font-size: 14px; }
   .map-tools { right: 8px; bottom: 8px; }
+  /* Daily: the route gets its own row under Quit (the route itself shows the stop). */
+  .hud:has(.route) { grid-template-areas: 'left right' 'route route' 'q q' 'timer timer'; }
+  .hud-left:has(.route) { display: contents; }
+  .hud-left:has(.route) .leave { grid-area: left; justify-self: start; }
+  .hud-left:has(.route) .round-label { display: none; }
+  .progress.route { grid-area: route; width: 100%; max-width: 300px; justify-self: center; }
+  .hud-score span { display: none; }
+  .stop-card { padding: 12px 16px; gap: 12px; }
+  .sc-icon { width: 44px; height: 44px; }
+  .sc-v { font-size: 22px; }
 }

@@ -10,10 +10,14 @@ import { shareText } from '../engine/share'
 import { CATEGORY_INFO, iconSvg } from './categories'
 import { fmtCountdown, fmtInt } from './dom'
 import { newFreeGame } from './game/GameScreen'
+import { checkStamps } from '../app/stamps'
 import { openArchive } from './archive'
+import { openPassport } from './passport'
 import { openRoutes } from './routes'
 import { openSaveDialog } from './saveDialog'
 import { shareOrCopy } from './share'
+import { applySky } from './scene'
+import { settingsButtonHtml, wireSettingsButtons } from './settings'
 import { sfx, soundToggleHtml, wireSoundToggles } from './sound'
 import type { Shell } from './shell'
 
@@ -26,6 +30,8 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   const stats = getStats(key)
   const daily = dailyQuestions(key)
   const found = Object.keys(getDiscovered()).length
+  // Stamps earned from progress made before the passport existed (or in an archive game) land quietly.
+  checkStamps()
 
   shell.setMode('title')
   shell.frameMapAround({})
@@ -49,6 +55,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
       <div class="title-top">
         <button class="px-icon open-atlas" aria-label="Open your atlas" title="Your atlas">${iconSvg(CATEGORY_INFO.places.icon, 20)}</button>
         <div class="title-top-right">
+          ${settingsButtonHtml()}
           ${soundToggleHtml()}
           <span class="px-badge" title="Countries discovered">◆ ${found}/${ATLAS_TOTAL}</span>
         </div>
@@ -90,6 +97,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
           <span class="foot-meta">Expedition #${num} · Streak ${stats.streak}</span>
           <div class="foot-chips">
             <button class="px-chip open-atlas">Atlas ◎</button>
+            <button class="px-chip open-passport">Passport ✦</button>
             <button class="px-chip open-routes">Routes ⇢</button>
             <button class="px-chip open-archive">Archive ▤</button>
             <button class="px-chip play-unlimited">Unlimited ∞</button>
@@ -103,12 +111,15 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   const countdown = $('.countdown')
   const tick = () => {
     if (countdown) countdown.textContent = fmtCountdown(msUntilNextDaily())
+    applySky() // the sky follows the clock (dawn → day → dusk → night)
     if (dateKey() !== key) nav.home() // a new day began while the title screen was open
   }
   tick()
   const timer = window.setInterval(tick, 1000)
 
   wireSoundToggles(shell.screen)
+  wireSettingsButtons(shell.screen, shell.overlay)
+  $('.open-passport')!.addEventListener('click', () => openPassport(shell))
   $('.play-daily')?.addEventListener('click', () => {
     sfx.start()
     nav.play({ mode: 'daily', key, number: num, questions: daily })

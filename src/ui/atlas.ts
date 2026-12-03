@@ -10,6 +10,7 @@ import { STATS, statOf } from '../engine/stats'
 import type { StatKey } from '../engine/types'
 import { esc, fmtInt } from './dom'
 import type { Shell } from './shell'
+import { settingsButtonHtml, wireSettingsButtons } from './settings'
 import { sfx, soundToggleHtml, wireSoundToggles } from './sound'
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -26,7 +27,7 @@ export function mountAtlas(shell: Shell, nav: Nav): () => void {
 
   shell.screen.innerHTML = `
     <aside class="px-panel atlas-panel">
-      <div class="atlas-top"><button class="px-chip back">◀ Back</button>${soundToggleHtml()}</div>
+      <div class="atlas-top"><button class="px-chip back">◀ Back</button><span class="atlas-top-icons">${settingsButtonHtml()}${soundToggleHtml()}</span></div>
       <h2 class="panel-title">Your atlas</h2>
       <div class="atlas-count"><strong>${count}</strong><span>/ ${ATLAS_TOTAL} countries</span></div>
       <div class="px-bar"><span style="width:${(count / ATLAS_TOTAL) * 100}%"></span></div>
@@ -48,6 +49,7 @@ export function mountAtlas(shell: Shell, nav: Nav): () => void {
 
   panel.querySelector('.back')!.addEventListener('click', () => nav.home())
   wireSoundToggles(panel)
+  wireSettingsButtons(panel, shell.overlay)
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && nav.home()
   document.addEventListener('keydown', onKey)
 

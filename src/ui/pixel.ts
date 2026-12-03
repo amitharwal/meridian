@@ -79,6 +79,20 @@ export const SUN = [
   '...YYYYY...',
 ]
 
+export const MOON = [
+  '...MMMMM...',
+  '.MMMMMSMMM.',
+  '.MMSMMMMMM.',
+  'MMMMMMMMMSM',
+  'MMMMMMMMMMM',
+  'MSMMMMMSMMM',
+  'MMMMMMMMMMM',
+  'MMMMSMMMMMM',
+  '.MMMMMMMSM.',
+  '.MMMMMMMMM.',
+  '...MMMMM...',
+]
+
 export const CLOUD = [
   '..........WWWWWW..........',
   '.......WWWWWWWWWWW........',

@@ -6,7 +6,9 @@ import { titleFor } from '../../engine/scoring'
 import { countryByIso3 } from '../../engine/countries'
 import { CATEGORY_EMOJI, shareText } from '../../engine/share'
 import type { Outcome, Question } from '../../engine/types'
+import type { Stamp } from '../../engine/achievements'
 import { CATEGORY_INFO, iconSvg } from '../categories'
+import { sealHtml } from '../passport'
 import { esc, fmtCountdown, fmtInt } from '../dom'
 import { shareOrCopy } from '../share'
 import { newFreeGame, type GameConfig } from './GameScreen'
@@ -20,7 +22,7 @@ export interface PlayedRound {
 
 export function showPostcard(
   overlay: HTMLElement,
-  { config, score, played, newlyFound, nav }: { config: GameConfig; score: number; played: PlayedRound[]; newlyFound: string[]; nav: Nav },
+  { config, score, played, newlyFound, newStamps = [], nav }: { config: GameConfig; score: number; played: PlayedRound[]; newlyFound: string[]; newStamps?: Stamp[]; nav: Nav },
 ) {
   const found = newlyFound.map((c) => countryByIso3(c)?.name).filter(Boolean) as string[]
   const heading = config.mode === 'daily' ? `Daily #${config.number}${config.practice ? ' · practice' : config.archive ? ' · archive' : ''}` : `${CATEGORY_INFO[config.category].name} · ${config.difficulty}`
@@ -55,6 +57,7 @@ export function showPostcard(
           ? `◆ <b>${found.length} new ${found.length === 1 ? 'country' : 'countries'}</b> in your atlas: ${esc(found.join(', '))}`
           : 'No new countries this time — keep exploring.'
       }</p>
+      ${newStamps.length ? `<p class="postcard-newstamps">${newStamps.map((st, i) => sealHtml(st, i)).join('')}<span>✦ New ${newStamps.length === 1 ? 'stamp' : 'stamps'}: <b>${esc(newStamps.map((st) => st.name).join(', '))}</b></span></p>` : ''}
       <div class="end-actions">
         <button class="px-btn-big share">Share ↗</button>
         ${config.mode === 'free' ? '<button class="px-btn-big alt again">Play again</button>' : ''}

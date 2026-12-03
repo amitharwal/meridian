@@ -51,9 +51,9 @@
 .next-in { font-size: 14px; color: var(--text-dim); margin-left: auto; }
 .grade-row { display: flex; gap: 5px; }
 .sq { width: 30px; height: 30px; display: grid; place-items: center; fill: var(--night-900); border: 2px solid var(--night-950); }
-.sq-perfect, .sq-great { background: var(--neon); }
-.sq-good { background: var(--gold); }
-.sq-miss { background: var(--rose); }
+.sq-perfect, .sq-great { background: var(--grade-great); }
+.sq-good { background: var(--grade-good); }
+.sq-miss { background: var(--grade-miss); }
 .share-status { min-height: 18px; font-size: 14px; color: var(--neon); }
 
 .stops-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); fill: var(--text-dim); }
