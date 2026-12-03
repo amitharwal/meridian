@@ -27,3 +27,6 @@ dist-ssr
 
 # Reference screenshots (not ours to publish)
 SCR-*.png
+
+# Local notes for AI coding sessions (not published)
+CLAUDE.md
