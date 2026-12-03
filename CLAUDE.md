@@ -37,7 +37,8 @@ src/
   brand.ts                 GAME_NAME — the display name ("Meridian")
   engine/                  PURE GAME LOGIC — no DOM. Unit-tested. Everything game-rule related lives here.
     types.ts               Question/Outcome/Category types — start here
-    countries.ts           Country database (193 UN members, each with a tier)
+    countries.ts           Country database: 193 UN members + Palestine (OBSERVER_STATES), each with a tier;
+                           COUNTRY_SINCE + withQuestionEra keep past dailies stable when countries are added
     stats.ts               How each World Bank statistic is asked, compared, formatted and scored
     geo.ts                 Country shapes (Natural Earth), distances, "is the pin inside the country"
     templates/             Question generators — one file per category family; registry in index.ts
@@ -147,6 +148,10 @@ so they stay visible while the SVG is hidden mid-zoom; recolouring the whole map
   estimate ~3× off); daily = 5 rounds from 5 different categories.
 - Progress: no accounts (owner's choice, 2026-12-02). localStorage + transfer codes (`MRD1.…`);
   restoring merges and never removes. Real accounts (e.g. Supabase) were discussed for later, with leaderboards.
+- Countries: the 193 UN members plus Palestine (UN observer state, added at the owner's request on
+  2026-12-02; tier hard; no capital question since it's contested, like Israel's). A country added
+  later gets a `COUNTRY_SINCE` date: dailies before it draw from the old list (Palestine from 2026-12-04).
+  Templates must read `questionCountries()`, not `COUNTRIES`, for anything that affects a draw.
 - Daily stability: a category joins the daily only from a date in `DAILY_CATEGORY_START`
   (engine/daily.ts) — adding one changes how every day is drawn, so never switch one on mid-day.
   History joined from 2026-12-03.

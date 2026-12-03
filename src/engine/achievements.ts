@@ -1,3 +1,5 @@
+import { COUNTRIES } from './countries'
+
 // Passport stamps (achievements). Pure rules: given the player's lifetime numbers,
 // which stamps are earned. To add a stamp, append to STAMPS — it appears in the
 // passport automatically and is awarded the next time its test passes.
@@ -71,7 +73,7 @@ export const STAMPS: Stamp[] = [
   { id: 'explorer-10', name: 'Explorer', how: 'Discover 10 countries', icon: ICON.globe, color: '#7cb46c', earned: (f) => f.discovered >= 10 },
   { id: 'explorer-50', name: 'Navigator', how: 'Discover 50 countries', icon: ICON.globe, color: '#4c9c63', earned: (f) => f.discovered >= 50 },
   { id: 'explorer-100', name: 'Cartographer', how: 'Discover 100 countries', icon: ICON.globe, color: '#2f8156', earned: (f) => f.discovered >= 100 },
-  { id: 'explorer-all', name: 'World atlas', how: 'Discover all 193 countries', icon: ICON.trophy, color: '#ffd25e', earned: (f) => f.discovered >= 193 },
+  { id: 'explorer-all', name: 'World atlas', how: `Discover all ${COUNTRIES.length} countries`, icon: ICON.trophy, color: '#ffd25e', earned: (f) => f.discovered >= COUNTRIES.length },
   { id: 'region', name: 'Continental', how: 'Discover every country in a region', icon: ICON.trophy, color: '#b49cff', earned: (f) => f.regionsComplete >= 1 },
   { id: 'flags-25', name: 'Flag bearer', how: 'Name or pick 25 flags', icon: ICON.flag, color: '#c9a3ff', earned: (f) => f.counters.flagsRight >= 25 },
   { id: 'capitals-25', name: 'Capitalist', how: 'Get 25 capitals right', icon: ICON.capital, color: '#ff8fb1', earned: (f) => f.counters.capitalsRight >= 25 },

@@ -1,4 +1,4 @@
-import { COUNTRIES, type Country } from '../countries'
+import { COUNTRIES, questionCountries, questionEraId, type Country } from '../countries'
 import type { Rand } from '../random'
 import type { Category, Difficulty, Question } from '../types'
 
@@ -30,14 +30,15 @@ export function countryTemplate(t: {
   eligible: (c: Country, d: Difficulty) => boolean
   make: (c: Country, d: Difficulty, rand: Rand, id: string) => Question
 }): Template {
-  const cache = new Map<Difficulty, string[]>()
+  const cache = new Map<string, string[]>()
   return {
     id: t.id,
     category: t.category,
     weight: t.weight ?? 1,
     keys(d) {
-      if (!cache.has(d)) cache.set(d, COUNTRIES.filter((c) => c.tier === d && t.eligible(c, d)).map((c) => c.iso3))
-      return cache.get(d)!
+      const k = `${d}|${questionEraId()}`
+      if (!cache.has(k)) cache.set(k, questionCountries().filter((c) => c.tier === d && t.eligible(c, d)).map((c) => c.iso3))
+      return cache.get(k)!
     },
     make(key, d, rand) {
       const c = COUNTRIES.find((x) => x.iso3 === key)
