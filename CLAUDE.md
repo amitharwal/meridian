@@ -56,6 +56,7 @@ src/
     title.ts               Title screen (homepage): logo, SET OFF (daily), atlas card, footer chips
     routes.ts              Free-play picker dialog (difficulty + category tiles)
     saveDialog.ts          "Save & transfer": show/copy this browser's transfer code, restore (merge) one
+    archive.ts             Archive calendar of past dailies: play missed days (recorded `late`), practice replays
     atlas.ts               Atlas screen: fog-of-war map, progress panel, country hover/click cards
     scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts)
     sound.ts               Retro SFX synthesised with Web Audio (no audio files); `sfx.*` effects,
@@ -83,7 +84,8 @@ is exhausted, and recently seen questions (stored in localStorage) are dealt las
   countries with `TIER_OVERRIDES` there.
 - **History** is the one exception: curated content in `src/data/history.json`,
   each item with a cited source. `status: "draft"` items only play on the dev
-  server; set `"approved"` after a human has checked the fact and source.
+  server; set `"approved"` after a human has checked the fact and source. The first 23 were
+  approved by the owner on 2026-12-02.
   `source.checked` records how it was verified (`fact` / `exists` / `none`).
   Never try to get around a site's bot protection when verifying sources — mark it `none` instead.
 
@@ -129,6 +131,11 @@ light screen-space layers. Verify changes by measuring frame times in Firefox
   estimate ~3× off); daily = 5 rounds from 5 different categories.
 - Progress: no accounts (owner's choice, 2026-12-02). localStorage + transfer codes (`MRD1.…`);
   restoring merges and never removes. Real accounts (e.g. Supabase) were discussed for later, with leaderboards.
+- Daily stability: a category joins the daily only from a date in `DAILY_CATEGORY_START`
+  (engine/daily.ts) — adding one changes how every day is drawn, so never switch one on mid-day.
+  History joined from 2026-12-03.
+- Archive: missed dailies are playable later and recorded with `late: true` — they count toward
+  the average but never toward streaks. Replaying a played day is "practice" and records nothing.
 - Typed answers are typo-tolerant but must be closer to the target than to any
   other country/capital ("Austria" never passes for "Australia").
 - Reveal: line draws guess→answer, numbers count up, grade stamp

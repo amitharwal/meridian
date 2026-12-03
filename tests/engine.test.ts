@@ -202,3 +202,25 @@ describe('atlas', () => {
     expect(countryAt({ lat: 30, lon: -40 })).toBeNull() // mid-Atlantic
   })
 })
+
+describe('archive rules', () => {
+  it('history joins the daily only from its start date', async () => {
+    const { dailyCategories } = await import('../src/engine/daily')
+    expect(dailyCategories('2026-12-02')).not.toContain('history')
+    expect(dailyCategories('2026-12-03')).toContain('history')
+  })
+  it('archive plays never count toward streaks, but count toward the average', async () => {
+    const { computeStats } = await import('../src/app/storage')
+    const stats = computeStats(
+      {
+        '2026-12-01': { score: 1000 },
+        '2026-12-02': { score: 3000, late: true },
+        '2026-12-03': { score: 2000 },
+      },
+      '2026-12-03',
+    )
+    expect(stats.streak).toBe(1) // Dec 2 was played late, so the run from Dec 1 broke
+    expect(stats.best).toBe(1)
+    expect(stats.average).toBe(2000)
+  })
+})

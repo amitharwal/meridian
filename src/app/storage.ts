@@ -9,6 +9,8 @@ import { decodeProgress, encodeProgress, mergeProgress } from './transfer'
 export interface DailyRecord {
   score: number
   rounds?: { category: Category; grade: Grade }[]
+  /** Played later from the archive — doesn't count toward streaks. */
+  late?: boolean
 }
 
 interface SaveData {
@@ -82,6 +84,10 @@ export function getDaily(key: string): DailyRecord | undefined {
   return load().daily[key]
 }
 
+export function getAllDailies(): Record<string, DailyRecord> {
+  return load().daily
+}
+
 export function recordDaily(key: string, record: DailyRecord) {
   const data = load()
   if (!data.daily[key]) data.daily[key] = record
@@ -130,13 +136,19 @@ export interface Stats {
 }
 
 export function getStats(todayKey: string): Stats {
-  const { daily } = load()
-  const keys = Object.keys(daily).sort()
+  return computeStats(load().daily, todayKey)
+}
+
+/** Streaks only count dailies played on their own day; the average includes archive plays. */
+export function computeStats(daily: Record<string, DailyRecord>, todayKey: string): Stats {
+  const all = Object.keys(daily).sort()
+  const onTime = Object.fromEntries(Object.entries(daily).filter(([, r]) => !r.late))
+  const keys = Object.keys(onTime).sort()
 
   // Current streak: today counts if played; otherwise the streak survives until tonight.
   let streak = 0
-  let cursor = daily[todayKey] ? todayKey : addDays(todayKey, -1)
-  while (daily[cursor]) {
+  let cursor = onTime[todayKey] ? todayKey : addDays(todayKey, -1)
+  while (onTime[cursor]) {
     streak++
     cursor = addDays(cursor, -1)
   }
@@ -150,6 +162,6 @@ export function getStats(todayKey: string): Stats {
     prev = k
   }
 
-  const average = keys.length ? Math.round(keys.reduce((s, k) => s + daily[k].score, 0) / keys.length) : null
+  const average = all.length ? Math.round(all.reduce((s, k) => s + daily[k].score, 0) / all.length) : null
   return { streak, best, average }
 }
