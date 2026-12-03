@@ -21,7 +21,7 @@ export const LAND_COLORS: Record<LandTone, string> = {
 
 /** Antarctica, Greenland, French Southern Lands, South Georgia. */
 const ICE = new Set(['010', '304', '260', '239'])
-/** Only the 193 UN members can be discovered; other territories (Greenland, Western Sahara…) always show natural colours. */
+/** Only the game's countries (UN members + Palestine) can be discovered; other territories (Greenland, Western Sahara…) always show natural colours. */
 const COLLECTIBLE = new Set(COUNTRIES.flatMap((c) => (c.numeric ? [c.numeric] : [])))
 
 export function toneOf(f: CountryShape): LandTone {

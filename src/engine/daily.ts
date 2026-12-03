@@ -4,6 +4,7 @@ import { seeded, shuffle } from './random'
 import { DAILY_ROUNDS } from './scoring'
 import { isPlayable } from './templates'
 import { HISTORY_IS_DRAFT_ONLY } from './templates/history'
+import { withQuestionEra } from './countries'
 import { CATEGORIES, type Category, type Difficulty, type Question } from './types'
 
 /** Day #1 of the daily challenge. */
@@ -58,5 +59,6 @@ export function dailyQuestions(key = dateKey()): Question[] {
   const rand = seeded(`geotrivia:${key}`)
   const cats = shuffle(dailyCategories(key), rand).slice(0, DAILY_ROUNDS)
   const diffs = shuffle<Difficulty>(['easy', 'easy', 'medium', 'medium', 'hard'], rand)
-  return cats.map((cat, i) => drawQuestion(cat, diffs[i % diffs.length], rand))
+  // Countries added after this day are left out, so past dailies never change.
+  return withQuestionEra(key, () => cats.map((cat, i) => drawQuestion(cat, diffs[i % diffs.length], rand)))
 }

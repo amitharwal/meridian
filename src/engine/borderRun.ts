@@ -5,7 +5,7 @@
 // - A neighbour of the current stop is a HOP: full points, +3 s, and you move there.
 // - A neighbour of an earlier stop is a BRANCH: half points, +1 s, and you continue from it
 //   (so dead ends like Portugal never end a run).
-// - Only UN members count (like the rest of the game); others are simply not stops.
+// - Only the game's countries count (UN members + observer states); territories are simply not stops.
 import { isCorrect } from './answers'
 import { ALL_COUNTRY_NAMES, COUNTRIES, countryByIso3, type Country } from './countries'
 import { pick, type Rand } from './random'
@@ -18,7 +18,7 @@ export const HOP_POINTS: Record<Difficulty, number> = { easy: 100, medium: 150, 
 /** Starting countries need at least this many neighbours, so the first hop is fair. */
 const MIN_START_NEIGHBOURS = 3
 
-/** UN-member land neighbours (ISO3). */
+/** Land neighbours that are countries in the game (ISO3). */
 export function neighborsOf(iso3: string): string[] {
   return (countryByIso3(iso3)?.neighbors ?? []).filter((n) => countryByIso3(n))
 }
