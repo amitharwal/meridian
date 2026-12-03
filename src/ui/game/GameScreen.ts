@@ -12,11 +12,17 @@ import { evaluate } from '../../engine/evaluate'
 import { MAX_LIVES, ROUND_SECONDS } from '../../engine/scoring'
 import type { CategoryChoice, Difficulty, Outcome, Question, Response } from '../../engine/types'
 import { LINE_DRAW_MS } from '../../map/WorldMap'
-import { CATEGORY_INFO } from '../categories'
+import { CATEGORY_INFO, iconSvg } from '../categories'
 import { countUp, esc, fmtInt, fmtKm, heartSvg, replayClass } from '../dom'
+import { reducedMotion } from '../../app/motion'
+import { checkStamps, recordRound } from '../../app/stamps'
+import type { Stamp } from '../../engine/achievements'
+import { showStampToasts } from '../passport'
+import { settingsButtonHtml, wireSettingsButtons } from '../settings'
 import type { Shell } from '../shell'
 import { sfx, soundToggleHtml, wireSoundToggles } from '../sound'
 import { showPostcard, type PlayedRound } from './postcard'
+import { routeHtml } from './route'
 import { viewFor, type RoundContext, type RoundHandle } from './rounds'
 
 export type GameConfig =
@@ -38,7 +44,10 @@ export function newFreeGame(category: CategoryChoice, difficulty: Difficulty): G
 }
 
 const FINE_POINTER = window.matchMedia('(pointer: fine)').matches
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Daily intro beats: each countdown number, then the "STOP n / 5" card. The round timer starts after. */
+const COUNT_MS = 420
+const STOP_CARD_MS = 900
+const STOP_CARD_REDUCED_MS = 600
 
 export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => void {
   const { map, stage, veil, overlay } = shell
@@ -61,7 +70,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
           <p class="qhint" hidden></p>
         </section>
         <div class="hud-right">
-          <div class="hud-score-row">${soundToggleHtml()}<div class="hud-score"><span>Score</span><strong class="score">0</strong></div></div>
+          <div class="hud-score-row">${settingsButtonHtml()}${soundToggleHtml()}<div class="hud-score"><span>Score</span><strong class="score">0</strong></div></div>
           <span class="kind"></span>
         </div>
         <div class="timer-wrap">
@@ -70,6 +79,7 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
         </div>
       </header>
       <footer class="px-panel dock"><div class="dock-center"></div></footer>
+      <div class="intro" aria-live="polite"></div>
     </div>`
 
   const gameRoot = shell.screen.querySelector<HTMLElement>('.game-screen')!
@@ -83,15 +93,19 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
   const scoreEl = $('.score')
   const scoreBox = $('.hud-score')
   const dock = $('.dock-center')
+  const intro = $('.intro')
 
   const played: PlayedRound[] = []
   const newlyFound: string[] = []
+  const newStamps: Stamp[] = []
+  /** Practice replays record nothing — not even passport tallies. */
+  const records = !(config.mode === 'daily' && config.practice)
   const isDaily = config.mode === 'daily'
   let q: Question
   let round = 0
   let score = 0
   let lives = MAX_LIVES
-  let phase: 'answering' | 'reveal' | 'over' = 'answering'
+  let phase: 'intro' | 'answering' | 'reveal' | 'over' = 'intro'
   let handle: RoundHandle | void
   let raf = 0
   let roundStart = 0
@@ -124,11 +138,9 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
 
   function renderProgress(lostLife = false) {
     if (config.mode === 'daily') {
-      progressEl.className = 'progress pips'
+      progressEl.className = 'progress route'
       progressEl.setAttribute('aria-label', `Stop ${round} of ${config.questions.length}`)
-      progressEl.innerHTML = config.questions
-        .map((_, i) => `<span class="${i < round - 1 ? 'done' : i === round - 1 ? 'current' : ''}"></span>`)
-        .join('')
+      progressEl.innerHTML = routeHtml(config.questions.length, round, played.map((p) => p.outcome.grade), !reducedMotion())
     } else {
       progressEl.className = 'progress lives'
       progressEl.setAttribute('aria-label', `${lives} of ${MAX_LIVES} lives left`)
@@ -178,19 +190,58 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
     scoreEl.textContent = fmtInt(score)
     q = config.mode === 'daily' ? config.questions[round] : config.next()
     round++
-    phase = 'answering'
+    phase = 'intro'
 
     renderProgress()
-    renderHeading()
+    $('.round-label').textContent = config.mode === 'daily' ? `Stop ${round} of ${config.questions.length}` : `Round ${round}`
     map.reset()
     map.pickEnabled = false
     map.onPick = undefined
     veil.hidden = true
     veil.classList.remove('light')
     stage.innerHTML = ''
+    secondsLeft = ROUND_SECONDS
+    shownSegs = -1
+    renderTimer()
+
+    if (config.mode !== 'daily') return beginAnswering()
+    // Daily: a 3-2-1 countdown before the first stop, then a "STOP n / 5" card. Neither costs answering time.
+    $('.prompt').textContent = ''
+    $('.qname').textContent = ''
+    $('.qhint').hidden = true
+    $('.kind').textContent = ''
+    dock.innerHTML = '<p class="dock-hint">Get ready…</p>'
+    const reduced = reducedMotion()
+    let t = 0
+    if (round === 1 && !reduced) {
+      for (const n of ['3', '2', '1']) {
+        later(t, () => {
+          intro.innerHTML = `<span class="count-num">${n}</span>`
+          sfx.count()
+        })
+        t += COUNT_MS
+      }
+    }
+    const info = CATEGORY_INFO[q.category]
+    later(t, () => {
+      intro.innerHTML = `
+        <div class="px-panel stop-card${reduced ? '' : ' wipe'}">
+          <span class="sc-icon" style="background:${info.color}">${iconSvg(info.icon, 34)}</span>
+          <span><span class="sc-k">Stop ${round} / ${config.questions.length}</span><span class="sc-v">${info.name}</span><span class="sc-s">${esc(viewFor(q).verb)}</span></span>
+        </div>`
+      if (round === 1 && !reduced) sfx.go()
+      else sfx.question()
+    })
+    later(t + (reduced ? STOP_CARD_REDUCED_MS : STOP_CARD_MS), () => beginAnswering())
+  }
+
+  function beginAnswering() {
+    intro.innerHTML = ''
+    phase = 'answering'
+    renderHeading()
     dock.innerHTML = ''
     handle = viewFor(q).mount(q, ctx)
-    sfx.question()
+    if (config.mode !== 'daily') sfx.question()
 
     secondsLeft = ROUND_SECONDS
     shownSegs = -1
@@ -227,6 +278,15 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
 
     const lostLife = !isDaily && outcome.costsLife
     played.push({ q, outcome, label: view.label(q) })
+    if (records) {
+      recordRound(q, outcome, isDaily ? undefined : played.length)
+      const earned = checkStamps()
+      if (earned.length) {
+        newStamps.push(...earned)
+        // Not a `later`: the toast should still appear if the player moves on quickly.
+        window.setTimeout(() => showStampToasts(gameRoot, earned), reducedMotion() ? 0 : 1500)
+      }
+    }
     if (lostLife) {
       lives--
       renderProgress(true)
@@ -327,8 +387,11 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
         ...(config.archive ? { late: true } : {}),
       })
     }
+    // Finishing can earn more (first expedition, streaks, high score); they're listed on the postcard.
+    if (records) newStamps.push(...checkStamps())
     sfx.results()
-    showPostcard(overlay, { config, score, played, newlyFound, nav })
+    if (newStamps.length) later(reducedMotion() ? 0 : 1200, () => sfx.stampEarned())
+    showPostcard(overlay, { config, score, played, newlyFound, newStamps, nav })
   }
 
   // ---------- Keyboard ----------
@@ -343,12 +406,14 @@ export function mountGame(shell: Shell, config: GameConfig, nav: Nav): () => voi
 
   $('.leave').addEventListener('click', () => nav.home())
   wireSoundToggles(gameRoot)
+  wireSettingsButtons(gameRoot, overlay)
   document.addEventListener('keydown', onKey)
 
   startRound()
 
   return () => {
     clearTimers()
+    intro.innerHTML = ''
     document.querySelectorAll('.fly-pts').forEach((el) => el.remove())
     cancelAnimationFrame(raf)
     document.removeEventListener('keydown', onKey)
