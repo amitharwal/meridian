@@ -43,6 +43,7 @@ export function dailyCategories() {
 
 /** Five rounds from five different categories, mixed difficulty. */
 export function dailyQuestions(key = dateKey()): Question[] {
+  // Seed kept from the working title (GeoTrivia) so dailies stay stable across the rename.
   const rand = seeded(`geotrivia:${key}`)
   const cats = shuffle(dailyCategories(), rand).slice(0, DAILY_ROUNDS)
   const diffs = shuffle<Difficulty>(['easy', 'easy', 'medium', 'medium', 'hard'], rand)

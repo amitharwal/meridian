@@ -1,5 +1,5 @@
 /* Design tokens — retro pixel-art game look (inspired by daily-dive style trivia games,
-   with GeoTrivia's own expedition theme): pixel sky, dark "night earth" UI, mint neon,
+   with Meridian's own expedition theme): pixel sky, dark "night earth" UI, mint neon,
    gold/teal chromatic title. Silkscreen for display text, Space Mono for everything else. */
 :root {
   /* Night UI */
@@ -29,16 +29,16 @@
   --subtitle: #1f6f73;
   --tagline: #4d6b7c;
 
-  /* Map */
-  --sea-center: #0f2c52;
-  --sea-edge: #050f1f;
-  --land-unexplored: #6f7468;
-  --land-ice: #e8eff0;
-  --land-forest5: #4f8a4b;
-  --land-forest4: #6da15c;
-  --land-forest3: #92b672;
-  --land-forest2: #bdbd82;
-  --land-dry: #dcc285;
+  /* Map — "retro night atlas": navy sea, slate fog for unexplored land, neon coastlines */
+  --sea-center: #0c2547;
+  --sea-edge: #030a16;
+  --land-unexplored: #22344a;
+  --land-ice: #cfe3ea;
+  --land-forest5: #2f8156;
+  --land-forest4: #4c9c63;
+  --land-forest3: #7cb46c;
+  --land-forest2: #b0b467;
+  --land-dry: #d0a95a;
 
   /* Type */
   --pixel: 'Silkscreen', 'Courier New', monospace;

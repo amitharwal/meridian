@@ -1,6 +1,7 @@
 // The title screen (homepage): pixel-art scenery, the big title, today's
 // expedition (the daily), your atlas progress, and routes into free play.
 import type { Nav } from '../app/nav'
+import { GAME_NAME } from '../brand'
 import { getDaily, getDifficulty, getDiscovered, getStats } from '../app/storage'
 import { ATLAS_TOTAL } from '../engine/atlas'
 import { dailyNumber, dailyQuestions, dateKey, msUntilNextDaily } from '../engine/daily'
@@ -10,6 +11,7 @@ import { CATEGORY_INFO, iconSvg } from './categories'
 import { fmtCountdown, fmtInt } from './dom'
 import { newFreeGame } from './game/GameScreen'
 import { openRoutes } from './routes'
+import { openSaveDialog } from './saveDialog'
 import { shareOrCopy } from './share'
 import type { Shell } from './shell'
 
@@ -48,7 +50,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
       </div>
 
       <header class="title-block">
-        <h1 class="logo-big" data-text="GEOTRIVIA">GEOTRIVIA</h1>
+        <h1 class="logo-big">${GAME_NAME.toUpperCase()}</h1>
         <p class="subtitle">The daily expedition</p>
         <p class="tagline">${DAILY_ROUNDS} stops · ${ROUND_SECONDS} seconds each · closer guesses score higher</p>
       </header>
@@ -85,6 +87,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
             <button class="px-chip open-atlas">Atlas ◎</button>
             <button class="px-chip open-routes">Routes ⇢</button>
             <button class="px-chip play-unlimited">Unlimited ∞</button>
+            <button class="px-chip open-save">Save ⇅</button>
           </div>
         </div>
       </div>
@@ -103,10 +106,11 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   shell.screen.querySelectorAll('.open-atlas').forEach((b) => b.addEventListener('click', () => nav.atlas()))
   $('.open-routes')!.addEventListener('click', () => openRoutes(shell, nav))
   $('.play-unlimited')!.addEventListener('click', () => nav.play(newFreeGame('mixed', getDifficulty())))
+  $('.open-save')!.addEventListener('click', () => openSaveDialog(shell, nav))
   $('.share-daily')?.addEventListener('click', async () => {
     if (!played?.rounds) return
     const url = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
-    const result = await shareOrCopy(shareText(`GeoTrivia #${num} · ${fmtInt(played.score)} pts`, played.rounds, url))
+    const result = await shareOrCopy(shareText(`${GAME_NAME} #${num} · ${fmtInt(played.score)} pts`, played.rounds, url))
     $('.share-status')!.textContent = result === 'copied' ? 'Copied! Paste it anywhere.' : result === 'failed' ? 'Couldn’t copy — try again.' : ''
   })
 
