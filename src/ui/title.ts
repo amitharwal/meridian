@@ -10,6 +10,7 @@ import { shareText } from '../engine/share'
 import { CATEGORY_INFO, iconSvg } from './categories'
 import { fmtCountdown, fmtInt } from './dom'
 import { newFreeGame } from './game/GameScreen'
+import { openArchive } from './archive'
 import { openRoutes } from './routes'
 import { openSaveDialog } from './saveDialog'
 import { shareOrCopy } from './share'
@@ -90,6 +91,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
           <div class="foot-chips">
             <button class="px-chip open-atlas">Atlas ◎</button>
             <button class="px-chip open-routes">Routes ⇢</button>
+            <button class="px-chip open-archive">Archive ▤</button>
             <button class="px-chip play-unlimited">Unlimited ∞</button>
             <button class="px-chip open-save">Save ⇅</button>
           </div>
@@ -115,6 +117,7 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   $('.open-routes')!.addEventListener('click', () => openRoutes(shell, nav))
   $('.play-unlimited')!.addEventListener('click', () => nav.play(newFreeGame('mixed', getDifficulty())))
   $('.open-save')!.addEventListener('click', () => openSaveDialog(shell, nav))
+  $('.open-archive')!.addEventListener('click', () => openArchive(shell, nav))
   $('.share-daily')?.addEventListener('click', async () => {
     if (!played?.rounds) return
     const url = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
