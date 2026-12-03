@@ -1,6 +1,7 @@
 // "Routes": the free-play picker — difficulty plus one tile per category.
 import type { Nav } from '../app/nav'
-import { getDifficulty, setDifficulty } from '../app/storage'
+import { getBorderBest, getDifficulty, setDifficulty } from '../app/storage'
+import { BORDER_RUN_SECONDS, HOP_SECONDS } from '../engine/borderRun'
 import { MAX_LIVES } from '../engine/scoring'
 import { isPlayable, poolSize } from '../engine/templates'
 import { HISTORY_IS_DRAFT_ONLY } from '../engine/templates/history'
@@ -28,10 +29,16 @@ export function openRoutes(shell: Shell, nav: Nav) {
         <h2>Choose a route</h2>
         <button class="px-icon close" aria-label="Close">✕</button>
       </header>
-      <p class="panel-sub">Endless rounds · ${MAX_LIVES} lives · every country is fair game</p>
       <div class="px-seg" role="group" aria-label="Difficulty">
         ${DIFFICULTIES.map((d) => `<button data-diff="${d}" aria-pressed="${d === difficulty}">${d}</button>`).join('')}
       </div>
+      <button class="br-tile">
+        <span class="br-tag">New mode</span>
+        <span class="br-icon"><svg viewBox="0 0 8 8" width="30" height="30" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 1h3v1h1v2H3v1H0zM5 3h3v4H4V6h1zM3 3h2v1H3z"/></svg></span>
+        <span class="br-text"><b>Border Run</b><small>Name neighbouring countries against a ${BORDER_RUN_SECONDS} s clock. Every hop adds +${HOP_SECONDS} s.</small></span>
+        <span class="br-go"><span class="br-best-line"></span>Go ▸</span>
+      </button>
+      <p class="panel-sub">Categories: endless rounds · ${MAX_LIVES} lives · every country is fair game</p>
       <div class="route-grid">
         ${TILE_ORDER.map((tile) => {
           const info = CATEGORY_INFO[tile]
@@ -63,6 +70,7 @@ export function openRoutes(shell: Shell, nav: Nav) {
       difficulty = btn.dataset.diff as Difficulty
       setDifficulty(difficulty)
       diffButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+      showBest()
     }),
   )
   overlay.querySelectorAll<HTMLButtonElement>('.route-tile:not(:disabled)').forEach((btn) =>
@@ -71,5 +79,14 @@ export function openRoutes(shell: Shell, nav: Nav) {
       nav.play(newFreeGame(btn.dataset.tile as CategoryChoice, difficulty))
     }),
   )
+  const showBest = () => {
+    const best = getBorderBest(difficulty)
+    overlay.querySelector('.br-best-line')!.innerHTML = best ? `Best: ${fmtInt(best.score)} · ${best.countries} ${best.countries === 1 ? 'country' : 'countries'}<br>` : ''
+  }
+  showBest()
+  overlay.querySelector('.br-tile')!.addEventListener('click', () => {
+    close()
+    nav.borderRun(difficulty)
+  })
   overlay.querySelector<HTMLButtonElement>(`[data-diff="${difficulty}"]`)?.focus()
 }
