@@ -1,4 +1,8 @@
-# GeoTrivia — guide for contributors (and future Claude sessions)
+# Meridian — guide for contributors (and future Claude sessions)
+
+(Working title was "GeoTrivia"; the storage key and daily seed still use `geotrivia` — changing them would
+wipe saved progress / reshuffle dailies. Repo + site: github.com/amitharwal/meridian → amitharwal.github.io/meridian/.
+The display name lives in `src/brand.ts`.)
 
 A free, static geography & geopolitics trivia game with a retro pixel-art game feel.
 The homepage is a **title screen** (pixel sky, hot-air balloon, mountains; "SET OFF" starts
@@ -11,7 +15,7 @@ Vite + vanilla TypeScript, deployed to GitHub Pages. No backend; progress lives 
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Dev server at http://localhost:5173/geotrivia/ (draft history questions are playable here only) |
+| `npm run dev` | Dev server at http://localhost:5173/meridian/ (draft history questions are playable here only) |
 | `npm test` | Vitest unit tests (engine, data, templates) — run before every commit |
 | `npm run typecheck` | `tsc --noEmit` over `src/` and `tests/` |
 | `npm run build` | Type-check + production build into `dist/` |
@@ -27,7 +31,9 @@ scripts/build-data.mjs     Data pipeline → src/data/generated/countries.json +
 scripts/build-relief.mjs   Relief pipeline → public/map/relief.png (Equal Earth, pre-projected)
 src/
   main.ts                  Entry: creates the shell, then shows title ↔ atlas ↔ game in it
-  app/                     Browser glue: storage.ts (localStorage: atlas, dailies, prefs), nav.ts (navigation type)
+  app/                     Browser glue: storage.ts (localStorage: atlas, dailies, prefs), transfer.ts (transfer
+                           codes: copy progress between devices, no accounts), nav.ts (navigation type)
+  brand.ts                 GAME_NAME — the display name ("Meridian")
   engine/                  PURE GAME LOGIC — no DOM. Unit-tested. Everything game-rule related lives here.
     types.ts               Question/Outcome/Category types — start here
     countries.ts           Country database (193 UN members, each with a tier)
@@ -49,6 +55,7 @@ src/
                            world in the space their panels leave free. Modes: title | atlas | game.
     title.ts               Title screen (homepage): logo, SET OFF (daily), atlas card, footer chips
     routes.ts              Free-play picker dialog (difficulty + category tiles)
+    saveDialog.ts          "Save & transfer": show/copy this browser's transfer code, restore (merge) one
     atlas.ts               Atlas screen: fog-of-war map, progress panel, country hover/click cards
     scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts)
     game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries
@@ -118,13 +125,15 @@ light screen-space layers. Verify changes by measuring frame times in Firefox
 - Gameplay: 20 s rounds with up to +20% speed bonus; pins score 1000 within 25 km
   then decay; free play has 3 lives (lost beyond 1,500 km, a wrong answer, or an
   estimate ~3× off); daily = 5 rounds from 5 different categories.
+- Progress: no accounts (owner's choice, 2026-12-02). localStorage + transfer codes (`MRD1.…`);
+  restoring merges and never removes. Real accounts (e.g. Supabase) were discussed for later, with leaderboards.
 - Typed answers are typo-tolerant but must be closer to the target than to any
   other country/capital ("Austria" never passes for "Australia").
 - Reveal: line draws guess→answer, numbers count up, grade stamp
   (PERFECT/GREAT/GOOD/MISS), points fly into the score. End screen: postcard with
   an earned title and per-round stamps. Share text: category emoji + colour squares.
 - Look (2026-12-02, owner's baseline: a screenshot of the Krillion daily trivia game — "that vibe,
-  GeoTrivia theming"): retro pixel-art **game** feel. Title screen = pixel sky/sun/clouds,
+  geography theming"): retro pixel-art **game** feel. Title screen = pixel sky/sun/clouds,
   hot-air balloon, pixel mountains + pines, dark "earth" below with contour lines; big
   **Silkscreen** title with gold/teal chromatic offset; **Space Mono** body; dark night panels
   with **mint neon** (#5cf2c0) borders/glow; CRT scanlines. Map: **Mercator**, navy sea,

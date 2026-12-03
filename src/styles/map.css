@@ -2,8 +2,10 @@
    Never animate anything inside .world-map — see "Performance rules" in CLAUDE.md. */
 .map-host {
   position: absolute; inset: 0; z-index: 1; overflow: hidden; cursor: grab; touch-action: none;
-  /* The sea is CSS, so it never needs re-rendering while the map moves. */
-  background: radial-gradient(130% 110% at 50% 40%, var(--sea-center) 0%, var(--sea-edge) 100%);
+  /* The sea is CSS, so it never needs re-rendering while the map moves: a navy glow plus a faint pixel dot-grid. */
+  background:
+    radial-gradient(circle at 1px 1px, rgba(92, 242, 192, 0.09) 1px, transparent 1.5px) 0 0 / 10px 10px,
+    radial-gradient(130% 110% at 50% 40%, var(--sea-center) 0%, var(--sea-edge) 100%);
 }
 .app[data-type='pin'] .map-host { cursor: crosshair; }
 .map-host:active { cursor: grabbing; }
@@ -12,8 +14,8 @@
 .map-overlay, .pin-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 
 /* Stroke widths are divided by the committed zoom (--k) so lines stay crisp and constant on screen. */
-.graticule { fill: none; stroke: rgba(92, 242, 192, 0.06); stroke-width: calc(1px / var(--k, 1)); }
-.shallows { fill: none; stroke: rgba(120, 170, 215, 0.22); stroke-width: calc(4px / var(--k, 1)); stroke-linejoin: round; }
+.graticule { fill: none; stroke: rgba(92, 242, 192, 0.09); stroke-width: calc(1px / var(--k, 1)); stroke-dasharray: calc(2px / var(--k, 1)) calc(4px / var(--k, 1)); }
+.shallows { fill: none; stroke: rgba(92, 242, 192, 0.12); stroke-width: calc(4px / var(--k, 1)); }
 .land-unexplored { fill: var(--land-unexplored); }
 .land-ice { fill: var(--land-ice); }
 .land-forest5 { fill: var(--land-forest5); }
@@ -21,11 +23,11 @@
 .land-forest3 { fill: var(--land-forest3); }
 .land-forest2 { fill: var(--land-forest2); }
 .land-dry { fill: var(--land-dry); }
-.relief { mix-blend-mode: multiply; pointer-events: none; opacity: clamp(0.3, calc(1.25 - var(--k, 1) * 0.12), 1); } /* fades at deep zoom, where the image would look soft */
-.coast { fill: none; stroke: rgba(10, 30, 20, 0.45); stroke-width: calc(0.9px / var(--k, 1)); stroke-linejoin: round; }
-.borders { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: calc(0.8px / var(--k, 1)); }
+.relief { mix-blend-mode: multiply; pointer-events: none; opacity: clamp(0.25, calc(1.05 - var(--k, 1) * 0.1), 0.85); } /* softened at deep zoom */ /* fades at deep zoom, where the image would look soft */
+.coast { fill: none; stroke: var(--neon); stroke-opacity: 0.75; stroke-width: calc(1.1px / var(--k, 1)); stroke-linejoin: round; }
+.borders { fill: none; stroke: rgba(150, 200, 190, 0.28); stroke-width: calc(0.8px / var(--k, 1)); }
 
-.highlight { fill: var(--gold); fill-opacity: 0.9; stroke: var(--night-950); stroke-width: calc(2.5px / var(--k, 1)); stroke-linejoin: round; }
+.highlight { fill: var(--gold); fill-opacity: 0.92; stroke: #fff; stroke-width: calc(2px / var(--k, 1)); stroke-linejoin: round; }
 .highlight.tone-a { fill: var(--rose); }
 .highlight.tone-b { fill: var(--lilac); }
 

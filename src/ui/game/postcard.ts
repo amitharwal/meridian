@@ -1,5 +1,6 @@
 // End-of-game results: score, earned title, one stamp per round, new atlas countries, and SHARE.
 import type { Nav } from '../../app/nav'
+import { GAME_NAME } from '../../brand'
 import { msUntilNextDaily } from '../../engine/daily'
 import { titleFor } from '../../engine/scoring'
 import { countryByIso3 } from '../../engine/countries'
@@ -67,8 +68,8 @@ export function showPostcard(
   const url = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
   const text = shareText(
     config.mode === 'daily'
-      ? `GeoTrivia #${config.number} · ${fmtInt(score)} pts`
-      : `GeoTrivia ${CATEGORY_EMOJI[config.category]} ${CATEGORY_INFO[config.category].name} (${config.difficulty}) · ${fmtInt(score)} pts`,
+      ? `${GAME_NAME} #${config.number} · ${fmtInt(score)} pts`
+      : `${GAME_NAME} ${CATEGORY_EMOJI[config.category]} ${CATEGORY_INFO[config.category].name} (${config.difficulty}) · ${fmtInt(score)} pts`,
     played.map(({ q, outcome }) => ({ category: q.category, grade: outcome.grade })),
     url,
   )
