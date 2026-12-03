@@ -43,6 +43,8 @@
 .qhint { font-size: 15px; color: var(--gold); }
 
 .hud-right { grid-area: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hud-score-row { display: flex; align-items: center; gap: 12px; }
+.hud-score-row .sound-toggle { width: 34px; height: 34px; }
 .hud-score { display: flex; align-items: baseline; gap: 10px; }
 .hud-score span { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
 .hud-score strong { font-family: var(--pixel); font-weight: 700; font-size: 30px; line-height: 1; color: var(--gold); text-shadow: 0 0 12px rgba(255, 210, 94, 0.4); font-variant-numeric: tabular-nums; }
