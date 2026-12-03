@@ -1,0 +1,145 @@
+# GeoTrivia — guide for contributors (and future Claude sessions)
+
+A free, static geography & geopolitics trivia game with a retro pixel-art game feel.
+The homepage is a **title screen** (pixel sky, hot-air balloon, mountains; "SET OFF" starts
+the daily expedition). Free play is picked from **Routes** (category + difficulty).
+Answering well discovers countries in **your atlas** — a full-screen fog-of-war world map.
+Games are played on the same world map with a neon HUD bar on top and an answer dock below.
+Vite + vanilla TypeScript, deployed to GitHub Pages. No backend; progress lives in localStorage.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server at http://localhost:5173/geotrivia/ (draft history questions are playable here only) |
+| `npm test` | Vitest unit tests (engine, data, templates) — run before every commit |
+| `npm run typecheck` | `tsc --noEmit` over `src/` and `tests/` |
+| `npm run build` | Type-check + production build into `dist/` |
+| `npm run data` | Rebuild the country dataset from the World Bank API (see Data) |
+| `npm run relief` | Rebuild `public/map/relief.png` (mountain shading, pre-projected to the map's Mercator view) from Natural Earth's shaded relief — needs the source raster in `.cache/` (instructions at the top of `scripts/build-relief.mjs`). If you change WORLD_SOUTH/NORTH in WorldMap.ts, change them in the script too and re-run. |
+
+CI (`.github/workflows/deploy.yml`) runs tests and build, then deploys to Pages on every push to `main`.
+
+## Architecture
+
+```
+scripts/build-data.mjs     Data pipeline → src/data/generated/countries.json + public/flags/
+scripts/build-relief.mjs   Relief pipeline → public/map/relief.png (Equal Earth, pre-projected)
+src/
+  main.ts                  Entry: creates the shell, then shows title ↔ atlas ↔ game in it
+  app/                     Browser glue: storage.ts (localStorage: atlas, dailies, prefs), nav.ts (navigation type)
+  engine/                  PURE GAME LOGIC — no DOM. Unit-tested. Everything game-rule related lives here.
+    types.ts               Question/Outcome/Category types — start here
+    countries.ts           Country database (193 UN members, each with a tier)
+    stats.ts               How each World Bank statistic is asked, compared, formatted and scored
+    geo.ts                 Country shapes (Natural Earth), distances, "is the pin inside the country"
+    templates/             Question generators — one file per category family; registry in index.ts
+    deck.ts                Free-play dealing without repeats (+ cross-session memory)
+    daily.ts               Seeded daily challenge
+    evaluate.ts            Scores any response → Outcome
+    scoring.ts             ALL scoring/timing numbers (Balanced preset)
+    answers.ts             Typo-tolerant matching, number shorthand parsing
+    share.ts               Spoiler-free share text
+    atlas.ts               Discovery rules (a non-MISS answer discovers the question's `about` countries)
+  map/WorldMap.ts          The one persistent Mercator map: fog of war, highlights, pins, insets (see Performance rules)
+  map/landStyle.ts         Land colours: forest-cover tints for discovered countries, stone for unexplored
+  ui/                      DOM: screens and widgets
+    shell.ts               Persistent layout: world map + title scenery + `.screen` layer + overlays.
+                           Screens call `frameMapAround({top, bottom, left…})` so the map frames the
+                           world in the space their panels leave free. Modes: title | atlas | game.
+    title.ts               Title screen (homepage): logo, SET OFF (daily), atlas card, footer chips
+    routes.ts              Free-play picker dialog (difficulty + category tiles)
+    atlas.ts               Atlas screen: fog-of-war map, progress panel, country hover/click cards
+    scene.ts, pixel.ts     Pixel-art scenery; sprites are drawn from text rows (pixel.ts)
+    game/GameScreen.ts     Round loop: neon HUD (top) + answer dock (bottom), timer, lives, reveal, discoveries
+    game/rounds/*.ts       One RoundView per question type (pin, text, choice, compare, estimate)
+    game/postcard.ts       End screen + share
+    categories.ts          Category names, colours, pixel icons
+  styles/                  CSS: index.css imports tokens → base → scene → title → game → panels → rounds → map → motion
+tests/                     Vitest specs
+```
+
+Dependency direction: `ui → engine`, `ui → map → engine/geo`, `app → engine`. The engine never imports from `ui`, `map` or `app`.
+
+## Questions are generated, never hard-coded
+
+Every map/capital/flag/number question is built from the country database by a
+**template** (`src/engine/templates`). A template enumerates `keys(difficulty)`
+(usually country ISO3 codes in that tier) and `make(key)` turns one into a question.
+The deck shuffles keys per template, so a question doesn't repeat until its pool
+is exhausted, and recently seen questions (stored in localStorage) are dealt last.
+
+- **Difficulty** = the country's `tier`, assigned in `scripts/build-data.mjs`
+  (ranked by GDP + population; 50 easy, 60 medium, 83 hard). Override single
+  countries with `TIER_OVERRIDES` there.
+- **History** is the one exception: curated content in `src/data/history.json`,
+  each item with a cited source. `status: "draft"` items only play on the dev
+  server; set `"approved"` after a human has checked the fact and source.
+  `source.checked` records how it was verified (`fact` / `exists` / `none`).
+  Never try to get around a site's bot protection when verifying sources — mark it `none` instead.
+
+### Recipes
+
+- **New statistic:** add the World Bank indicator to `INDICATORS` in
+  `scripts/build-data.mjs`, run `npm run data`, describe it in `src/engine/stats.ts`.
+  Compare + estimate questions appear automatically. Tests check the two lists match.
+- **New question template:** write it with `countryTemplate()` in `src/engine/templates/`,
+  add it to `TEMPLATES` in `templates/index.ts`. The template test checks every key at every difficulty.
+- **New question type:** add it to the `Question` union in `engine/types.ts`, score it in
+  `engine/evaluate.ts`, write a `RoundView` in `ui/game/rounds/` and register it in
+  `rounds/index.ts` (TypeScript errors until every type has a view).
+- **New category:** add to `Category`/`CATEGORIES` in `engine/types.ts`, give it templates,
+  and add display info in `ui/categories.ts` (+ emoji in `engine/share.ts`).
+
+## Data
+
+`npm run data` fetches from vetted, openly licensed sources: World Bank Open Data
+(CC BY 4.0 — attribution is shown in the home footer), ISO 3166 names via
+i18n-iso-countries, Natural Earth shapes via world-atlas (public domain, also used
+for land neighbours), flag-icons SVGs (MIT). It fixes dated World Bank capitals
+(`CAPITAL_OVERRIDES`) and long official names (`NAME_OVERRIDES`; old names stay
+accepted). Figures older than `MIN_STAT_YEAR` (2018) are not asked. The output
+JSON is committed; never edit it by hand. The daily is seeded by date, so a data
+refresh can change days that haven't happened yet — fine, but don't refresh mid-day.
+
+## Performance rules (the map)
+
+The player base includes Firefox, where big SVGs are expensive to re-rasterize.
+`WorldMap` therefore: moves the already-painted SVG with a CSS transform during
+pans, hides it during any scale change (a low-res canvas underlay stands in),
+and re-renders once when the gesture ends ("commit"). It uses 1:110m shapes when
+zoomed out and 1:50m when zoomed in. **Never put continuous CSS/SMIL animations
+inside the map SVG**, and keep moving overlays (pins, the guess line) in the
+light screen-space layers. Verify changes by measuring frame times in Firefox
+(puppeteer-core can drive the installed Firefox).
+
+## Product decisions (made with the project owner — keep unless asked)
+
+- Gameplay: 20 s rounds with up to +20% speed bonus; pins score 1000 within 25 km
+  then decay; free play has 3 lives (lost beyond 1,500 km, a wrong answer, or an
+  estimate ~3× off); daily = 5 rounds from 5 different categories.
+- Typed answers are typo-tolerant but must be closer to the target than to any
+  other country/capital ("Austria" never passes for "Australia").
+- Reveal: line draws guess→answer, numbers count up, grade stamp
+  (PERFECT/GREAT/GOOD/MISS), points fly into the score. End screen: postcard with
+  an earned title and per-round stamps. Share text: category emoji + colour squares.
+- Look (2026-12-02, owner's baseline: a screenshot of the Krillion daily trivia game — "that vibe,
+  GeoTrivia theming"): retro pixel-art **game** feel. Title screen = pixel sky/sun/clouds,
+  hot-air balloon, pixel mountains + pines, dark "earth" below with contour lines; big
+  **Silkscreen** title with gold/teal chromatic offset; **Space Mono** body; dark night panels
+  with **mint neon** (#5cf2c0) borders/glow; CRT scanlines. Map: **Mercator**, navy sea,
+  forest-tinted land + relief, fogged stone for undiscovered countries. Keep it inspired-by,
+  never a copy of Krillion's name, art, wording or mechanics (no boat/fish/"descent").
+- CRT scanlines: full-screen only on the title screen. Over the moving map a full-screen
+  overlay halves Firefox's pan frame rate — in game/atlas they're drawn inside panels instead.
+- Avoid absolutely-positioned decorations inside scrolling containers (an old "floating grass
+  bar" bug came from that).
+- Visual/UX changes: the owner usually wants to approve designs (mock up first), but for the
+  2026-12-01 redesign they said to just choose — ask if unsure which applies.
+
+## Conventions
+
+- TypeScript strict; no framework. Screens are `mount(app, …) → unmount()` functions.
+- Keep the engine pure and tested; put browser APIs in `app/` or `ui/`.
+- Escape any data-derived text inserted as HTML with `esc()` (`ui/dom.ts`).
+- Respect `prefers-reduced-motion` for every animation.

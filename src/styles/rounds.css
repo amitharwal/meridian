@@ -1,0 +1,72 @@
+/* Per-question-type widgets: flag cards, options, compare cards, history card. */
+
+/* Flags: the mystery flag over the map, and the small flag beside estimate questions. */
+.flag-card { margin: 0; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--panel); border: 2px solid var(--neon); box-shadow: 0 0 0 3px var(--night-950), 0 0 26px var(--neon-glow); }
+.flag-card img { display: block; width: min(420px, 60vw); aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid var(--night-950); }
+.flag-card figcaption { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--neon); }
+.flag-mini { position: absolute; left: 14px; top: 14px; margin: 0; padding: 6px; background: var(--panel); border: 2px solid var(--neon-dim); }
+.flag-mini img { display: block; width: 110px; aspect-ratio: 4 / 3; border: 1px solid var(--night-950); }
+
+/* Options in the dock: a row of 4 pictures (flags) or words (borders). */
+.options-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.option {
+  position: relative; border: 2px solid var(--night-600); border-radius: 2px; background: var(--night-800); color: var(--text);
+  transition: border-color 90ms, box-shadow 90ms, transform 90ms;
+}
+.option:not(:disabled):hover { border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); transform: translateY(-2px); }
+.option:disabled { cursor: default; }
+.option-pic { padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.option-pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--night-950); }
+.option-key { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; background: var(--neon); color: var(--night-900); font-family: var(--pixel); font-weight: 700; font-size: 13px; }
+.option-pic .option-key { position: absolute; left: -6px; top: -6px; }
+.option-label { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+.option-text { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; text-align: left; font-weight: 700; font-size: 16px; }
+.option.is-correct { border-color: var(--neon); box-shadow: 0 0 0 2px var(--neon), 0 0 18px var(--neon-glow); }
+.option.is-wrong { border-color: var(--rose); opacity: 0.8; }
+
+/* History: question card over the map, A–D options. */
+.question-card { width: min(780px, 100%); padding: 22px; display: flex; flex-direction: column; gap: 16px; background: var(--panel); border: 2px solid var(--neon); box-shadow: 0 0 0 3px var(--night-950), 0 0 26px var(--neon-glow); }
+.question-card-q { font-weight: 700; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.25; }
+.options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.draft-tag { align-self: flex-start; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--rose); color: var(--rose); }
+
+/* Higher or lower: two cards over the map. */
+.compare { display: flex; align-items: stretch; justify-content: center; gap: 22px; width: 100%; }
+.compare-card {
+  width: 320px; padding: 0; display: flex; flex-direction: column; text-align: left; overflow: hidden;
+  background: var(--panel); border: 2px solid var(--night-600); border-radius: 2px; color: var(--text);
+  box-shadow: 0 0 0 3px var(--night-950), var(--shadow); transition: border-color 100ms, transform 100ms, box-shadow 100ms;
+}
+.compare-card:not(:disabled):hover { border-color: var(--neon); box-shadow: 0 0 0 3px var(--night-950), 0 0 22px var(--neon-glow); transform: translateY(-3px); }
+.compare-card:disabled { cursor: default; }
+.compare-band { height: 8px; background: var(--rose); }
+.compare-card.tone-b .compare-band { background: var(--lilac); }
+.compare-body { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.compare-body img { display: block; width: 160px; aspect-ratio: 4 / 3; border: 2px solid var(--night-950); }
+.compare-name { font-family: var(--pixel); font-weight: 700; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
+.compare-stat { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--night-600); padding-top: 10px; }
+.compare-stat .label { color: var(--text-dim); font-size: 10px; }
+.compare-value { font-family: var(--pixel); font-size: 20px; color: var(--gold); text-align: right; }
+.compare-vs { align-self: center; font-family: var(--pixel); font-weight: 700; font-size: 18px; letter-spacing: 0.1em; color: var(--night-900); background: var(--gold); padding: 6px 10px; border: 2px solid var(--night-950); }
+.compare-card.is-correct { border-color: var(--neon); box-shadow: 0 0 0 3px var(--night-950), 0 0 26px var(--neon-glow); }
+.compare-card.is-wrong { opacity: 0.7; }
+
+@media (max-width: 760px) {
+  .options-row { gap: 6px; }
+  .option-pic { padding: 4px; }
+  .option-label { font-size: 8px; }
+  .options-row.words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .option-text { min-height: 44px; font-size: 14px; padding: 0 8px; gap: 6px; }
+  .flag-card img { width: min(280px, 72vw); }
+  .flag-mini img { width: 64px; }
+  .question-card { padding: 12px; gap: 10px; }
+  .options-grid { grid-template-columns: 1fr; gap: 6px; }
+  .compare { gap: 8px; }
+  .compare-card { flex: 1; min-width: 0; width: auto; }
+  .compare-body { padding: 10px; gap: 6px; }
+  .compare-body img { width: 100%; }
+  .compare-name { font-size: 14px; }
+  .compare-stat { flex-direction: column; align-items: flex-start; }
+  .compare-value { font-size: 14px; text-align: left; }
+  .compare-vs { font-size: 12px; padding: 3px 6px; }
+}
