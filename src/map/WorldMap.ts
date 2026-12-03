@@ -433,9 +433,16 @@ export class WorldMap {
       }
       ctx.beginPath()
       path(LO.borders)
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)'
+      ctx.strokeStyle = 'rgba(4,11,21,0.55)'
       ctx.lineWidth = 0.6
       ctx.stroke()
+      ctx.beginPath()
+      path({ type: 'FeatureCollection', features: VISIBLE.lo })
+      ctx.strokeStyle = css.getPropertyValue('--neon').trim() || '#5cf2c0'
+      ctx.globalAlpha = 0.75
+      ctx.lineWidth = 1.1
+      ctx.stroke()
+      ctx.globalAlpha = 1
     }
     paint(null)
     void loadRelief().then((img) => img && paint(img))

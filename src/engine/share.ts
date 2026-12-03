@@ -1,7 +1,7 @@
 // Spoiler-free share text, Wordle-style:
-//   GeoTrivia #1 · 3,940 pts
+//   Meridian #1 · 3,940 pts
 //   📍🟩 🏳️🟩 👥🟨 🏙️🟥 📈🟩
-//   amitharwal.github.io/geotrivia
+//   amitharwal.github.io/meridian
 import type { Category, Grade } from './types'
 
 export const CATEGORY_EMOJI: Record<Category | 'mixed', string> = {
