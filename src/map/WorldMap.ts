@@ -1,24 +1,29 @@
-// The one world map. It lives for the whole session (the atlas homepage and the
-// game share it) and is the visual heart of the site.
+// The one world map, shared by every screen for the whole session. It is pixel art drawn
+// natively on a canvas:
 //
-// Projection: Mercator, showing latitudes WORLD_SOUTH…WORLD_NORTH (Antarctica is left out).
-// Land: undiscovered countries are parchment ("unexplored"); discovered ones show
-// natural colours (forest cover) — see landStyle.ts. Mountain shading comes from
-// public/map/relief.png, pre-projected to exactly this view (scripts/build-relief.mjs).
+// - At load, a Web Worker turns the Natural Earth shapes into a grid of cells (raster.ts),
+//   GRID_WIDTH wide, each knowing its country. The cells are painted once into an off-screen
+//   image: sea bands, sand coast, relief shading, border pixels, fog of war.
+// - Every frame is then ONE drawImage of that image with the current pan/zoom, nearest-
+//   neighbour scaled — cheap in every browser (the old SVG map stalled Firefox for 100–200 ms).
+// - Discoveries, highlights and flashes repaint only the affected country's cells.
 //
-// Performance (see CLAUDE.md): the land is a big SVG that is expensive to
-// re-rasterize. During a gesture we only move the painted SVG with a CSS transform,
-// hide it during scale changes (a canvas copy stands in) and re-render once when the
-// motion ends ("commit"). Never animate anything inside the map SVG; pins, the
-// guess line and discovery flashes live in the light screen-space overlay.
-import { geoGraticule10, geoInterpolate, geoMercator, geoPath } from 'd3-geo'
+// Scoring never uses the pixels: pins are exact latitude/longitude against the real shapes
+// (engine/geo.ts). Overlays that move (pins, guess line, Border Run trail) live in light
+// screen-space layers above the canvas.
+//
+// Projection: Mercator, latitudes WORLD_SOUTH…WORLD_NORTH (Antarctica left out); relief comes
+// from public/map/relief.png, pre-projected to exactly this box (scripts/build-relief.mjs).
+import { geoInterpolate, geoMercator, geoPath } from 'd3-geo'
 import { pointer, select, type Selection } from 'd3-selection'
 import 'd3-transition'
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
 import type { MultiPoint } from 'geojson'
-import { ATLAS_HI as HI, ATLAS_LO as LO, countryAt, mainland, shapeOf, type CountryShape } from '../engine/geo'
+import worldHi from 'world-atlas/countries-50m.json'
+import { mainland, shapeOf } from '../engine/geo'
 import type { LatLon } from '../engine/types'
-import { LAND_COLORS, LAND_TONES, groupByTone, type LandTone } from './landStyle'
+import { LAND_COLORS, PIXEL, isCollectible, toneOf } from './landStyle'
+import { FLAG_BORDER, FLAG_COAST, FLAG_EDGE, buildRaster, mercY, type Raster } from './raster'
 
 export type { LatLon }
 
@@ -26,43 +31,62 @@ export type { LatLon }
 export const WORLD_SOUTH = -58
 export const WORLD_NORTH = 84
 const WORLD_BOX: MultiPoint = { type: 'MultiPoint', coordinates: [[-180, WORLD_SOUTH], [180, WORLD_NORTH]] }
-const HIDDEN = new Set(['010']) // Antarctica: unusable on Mercator
+const HIDDEN = ['010'] // Antarctica: unusable on Mercator
 
-const HI_DETAIL_ZOOM = 2.5
+/** Map cells across the world ("Classic" pixel size, chosen by the owner 2026-12-02). */
+export const GRID_WIDTH = 2048
 /** How long the guess→answer line takes to draw on reveal. */
 export const LINE_DRAW_MS = 700
-const GRATICULE = geoGraticule10()
-/** Extra pre-rendered map around the visible area, so panning doesn't reveal blank sea. */
-const OVERSCAN = 0.5
+/** Discovery flash: gold on/off steps (a pixel-art blink rather than a fade). */
+const FLASH_STEPS = 6
+const FLASH_STEP_MS = 170
 
-const RELIEF_URL = `${import.meta.env.BASE_URL}map/relief.png`
-let reliefImage: Promise<HTMLImageElement | null> | null = null
-const loadRelief = () =>
-  (reliefImage ??= new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = RELIEF_URL
-  }))
-
-const visibleFeatures = (atlas: typeof HI) => (atlas.land.features as CountryShape[]).filter((f) => !HIDDEN.has(String(f.id)))
-const VISIBLE = { hi: visibleFeatures(HI), lo: visibleFeatures(LO) }
-
-type Detail = 'lo' | 'hi'
-type G = Selection<SVGGElement, unknown, null, undefined>
-type P = Selection<SVGPathElement, unknown, null, undefined>
-/** Highlight colour: gold, or the two higher-or-lower colours. */
 /** Highlight colours: accent = gold, a = rose, b = lilac, trail = Border Run's earlier stops (green). */
 export type Tone = 'accent' | 'a' | 'b' | 'trail'
 /** Screen space the floating panel covers, so framing uses only the visible part of the map. */
 export type Insets = { top: number; right: number; bottom: number; left: number }
 
-interface DetailPaths {
-  land: string | null
-  borders: string | null
-  tones: Record<LandTone, string | null>
+type G = Selection<SVGGElement, unknown, null, undefined>
+type P = Selection<SVGPathElement, unknown, null, undefined>
+
+const RELIEF_URL = `${import.meta.env.BASE_URL}map/relief.png`
+/** 4×4 ordered-dither thresholds, for banding and shading. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
+
+const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+/** A colour packed for a Uint32 view of ImageData (little-endian RGBA). */
+const pack = (r: number, g: number, b: number) => ((255 << 24) | (Math.round(b) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0
+
+const reducedMotion = () => {
+  // Same rule as app/motion.ts (the map can't import from app/): the in-game setting wins over the device's.
+  const pref = document.documentElement.dataset.motion
+  return pref === 'reduce' || (pref !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
-let mapCount = 0
+
+/** Build the grid in a worker when possible (it takes a few hundred ms), else inline. */
+function loadRaster(): Promise<Raster> {
+  const request = { topology: worldHi, width: GRID_WIDTH, south: WORLD_SOUTH, north: WORLD_NORTH, hidden: HIDDEN }
+  try {
+    const worker = new Worker(new URL('./raster.worker.ts', import.meta.url), { type: 'module' })
+    return new Promise<Raster>((resolve, reject) => {
+      worker.onmessage = (e: MessageEvent<Raster>) => {
+        resolve(e.data)
+        worker.terminate()
+      }
+      worker.onerror = (e) => {
+        worker.terminate()
+        reject(e)
+      }
+      worker.postMessage(request)
+    }).catch(() => inlineRaster())
+  } catch {
+    return inlineRaster()
+  }
+}
+async function inlineRaster(): Promise<Raster> {
+  const { ATLAS_HI } = await import('../engine/geo')
+  return buildRaster(ATLAS_HI.land.features.filter((f) => f.geometry && !HIDDEN.includes(String(f.id))), GRID_WIDTH, WORLD_SOUTH, WORLD_NORTH)
+}
 
 export class WorldMap {
   /** Game mode: a click drops a pin. */
@@ -74,87 +98,62 @@ export class WorldMap {
   onCountryHover?: (numeric: string | null, at: { x: number; y: number }) => void
 
   private host: HTMLElement
-  private underlay: HTMLCanvasElement
-  /** Highlighted countries for the canvas stand-in, so they don't vanish mid-zoom. */
-  private hlUnderlay: HTMLCanvasElement
-  /** Where the highlight canvas sits in map coordinates (it only covers the highlights' bounding box). */
-  private hlOffset: [number, number] = [0, 0]
-  private svg: Selection<SVGSVGElement, unknown, null, undefined>
-  private root: G
-  private layers: { landDef: P; graticule: P; tones: Record<LandTone, P>; relief: Selection<SVGImageElement, unknown, null, undefined>; borders: P }
-  private highlightLayer: G
+  private canvas: HTMLCanvasElement
+  private ctx: CanvasRenderingContext2D
   private overlayRoot: G
-  private flashLayer: G
   private gapLine: P
   private trailLine: P
-  /** Border Run: numbered stops along a dashed trail (screen-space markers). */
-  private trail: { p: LatLon; el: HTMLDivElement }[] = []
   private pinLayer: HTMLDivElement
   private guessPin: HTMLDivElement | null = null
   private answerPin: HTMLDivElement | null = null
+  /** Border Run: numbered stops along a dashed trail (screen-space markers). */
+  private trail: { p: LatLon; el: HTMLDivElement }[] = []
+
+  // The pixel grid and its painted image.
+  private raster: Raster | null = null
+  private image: HTMLCanvasElement | null = null
+  private imageCtx: CanvasRenderingContext2D | null = null
+  private pixels: ImageData | null = null
+  private px32: Uint32Array | null = null
+  /** Relief shading level per cell (0 = lit … 3 = deep shadow). */
+  private shade: Uint8Array | null = null
+  private indexOf = new Map<string, number>()
 
   private projection = geoMercator()
   private path = geoPath(this.projection)
   private zoomer: ZoomBehavior<HTMLElement, unknown>
-  /** Live transform (follows the gesture). */
   private t: ZoomTransform = zoomIdentity
-  /** Transform the SVG content was last rendered at. */
-  private committed: ZoomTransform = zoomIdentity
-  private detail: Detail = 'lo'
-  private paths = new Map<Detail, DetailPaths>()
   private discovered: ReadonlySet<string> = new Set()
+  private highlightTone = new Map<string, Tone>()
+  private flashing = new Set<string>()
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 }
 
   private w = 0
   private h = 0
-  /** Projected height of WORLD_BOX at k = 1 (its width is the host width). */
+  private dpr = 1
+  /** Projected top and height of the world box at k = 1 (its width is the host width). */
+  private worldY = 0
   private worldH = 0
   private guess: LatLon | null = null
   private answer: LatLon | null = null
-  private highlighted: { country: CountryShape; tone: Tone }[] = []
   private ro: ResizeObserver
   private lineAnim = 0
   private hoverFrame = 0
+  private frame = 0
 
   constructor(host: HTMLElement) {
     this.host = host
     const hostSel = select(host)
-
-    this.underlay = hostSel.append('canvas').attr('class', 'map-underlay').attr('aria-hidden', 'true').node()!
-    this.hlUnderlay = hostSel.append('canvas').attr('class', 'map-underlay').attr('aria-hidden', 'true').node()!
-    this.svg = hostSel.append('svg').attr('class', 'world-map').attr('role', 'img').attr('aria-label', 'World map')
-
-    // The land outline is defined once and reused: shallows band, relief clip, coastline.
-    const uid = `wm${++mapCount}`
-    const defs = this.svg.append('defs')
-    const landDef = defs.append('path').attr('id', `${uid}-land`)
-    defs.append('clipPath').attr('id', `${uid}-clip`).append('use').attr('href', `#${uid}-land`)
-    this.root = this.svg.append('g')
-    const graticule = this.root.append('path').attr('class', 'graticule')
-    this.root.append('use').attr('class', 'shallows').attr('href', `#${uid}-land`)
-    const tonesG = this.root.append('g').attr('class', 'land')
-    const tones = Object.fromEntries(LAND_TONES.map((t) => [t, tonesG.append('path').attr('class', `land-${t}`)])) as Record<LandTone, P>
-    const relief = this.root
-      .append('image')
-      .attr('class', 'relief')
-      .attr('href', RELIEF_URL)
-      .attr('preserveAspectRatio', 'none')
-      .attr('clip-path', `url(#${uid}-clip)`)
-    this.root.append('use').attr('class', 'coast').attr('href', `#${uid}-land`)
-    const borders = this.root.append('path').attr('class', 'borders')
-    this.layers = { landDef, graticule, tones, relief, borders }
-    this.highlightLayer = this.root.append('g')
+    this.canvas = hostSel.append('canvas').attr('class', 'world-map').attr('role', 'img').attr('aria-label', 'World map').node()!
+    this.ctx = this.canvas.getContext('2d')!
 
     const overlay = hostSel.append('svg').attr('class', 'map-overlay').attr('aria-hidden', 'true')
     this.overlayRoot = overlay.append('g')
-    this.flashLayer = this.overlayRoot.append('g')
     this.gapLine = this.overlayRoot.append('path').attr('class', 'gap-line')
     this.trailLine = this.overlayRoot.append('path').attr('class', 'trail-line')
     this.pinLayer = hostSel.append('div').attr('class', 'pin-layer').node()!
 
-    this.zoomer = zoom<HTMLElement, unknown>()
-      .on('zoom', (e: D3ZoomEvent<HTMLElement, unknown>) => this.onZoom(e.transform))
-      .on('end', () => this.commit())
+    this.zoomer = zoom<HTMLElement, unknown>().on('zoom', (e: D3ZoomEvent<HTMLElement, unknown>) => this.onZoom(e.transform))
     // Taps/clicks place pins or open country cards, so turn off double-click / double-tap zoom.
     hostSel.call(this.zoomer).on('dblclick.zoom', null)
     hostSel.on('click', (e: MouseEvent) => this.handleClick(e))
@@ -164,33 +163,35 @@ export class WorldMap {
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(host)
     this.resize()
+    void loadRaster().then((r) => this.ready(r))
   }
 
   // ---------- Public API ----------
 
-  /** Which countries (ISO numeric) are discovered; the rest are drawn as unexplored. */
+  /** Which countries (ISO numeric) are discovered; the rest of the collectible ones are fogged. */
   setDiscovered(numerics: ReadonlySet<string>) {
+    const before = this.discovered
     this.discovered = numerics
-    this.paths.clear()
-    this.drawLand()
-    this.drawUnderlay()
-    this.warmDetail()
+    if (!this.raster) return
+    // Only countries whose state changed are repainted.
+    for (const n of before) if (!numerics.has(n)) this.paintCountry(n)
+    for (const n of numerics) if (!before.has(n)) this.paintCountry(n)
+    this.requestDraw()
   }
 
-  /** Build the detailed outline in idle time so the first zoom-in doesn't stall. */
-  private warmDetail() {
-    const warm = () => this.pathsFor('hi')
-    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2000 })
-    else setTimeout(warm, 500)
-  }
-
-  /** Briefly flash countries gold — used when they're newly discovered. */
+  /** Blink countries gold a few times — used when they're newly discovered. */
   flash(numerics: string[]) {
-    for (const id of numerics) {
-      const shape = shapeOf(id)
-      if (!shape) continue
-      const el = this.flashLayer.append('path').attr('class', 'discover-flash').attr('d', this.path(shape))
-      window.setTimeout(() => el.remove(), 2200)
+    const steps = reducedMotion() ? 1 : FLASH_STEPS
+    const stepMs = reducedMotion() ? 900 : FLASH_STEP_MS
+    for (let s = 0; s <= steps; s++) {
+      window.setTimeout(() => {
+        for (const n of numerics) {
+          if (s < steps && s % 2 === 0) this.flashing.add(n)
+          else this.flashing.delete(n)
+          this.paintCountry(n)
+        }
+        this.requestDraw()
+      }, s * stepMs)
     }
   }
 
@@ -215,50 +216,15 @@ export class WorldMap {
    * `fill` is how much of the view it fills (smaller shows more of its surroundings).
    */
   highlight(items: { id: string; tone?: Tone }[], { focus = true, fill = 0.45 } = {}) {
-    this.highlighted = items.flatMap(({ id, tone = 'accent' }) => {
-      const country = shapeOf(id)
-      return country ? [{ country, tone }] : []
-    })
-    this.drawHighlights()
-    if (focus && this.highlighted.length === 1) {
-      this.focusBounds(this.path.bounds(mainland(this.highlighted[0].country)), fill, 900)
+    const before = this.highlightTone
+    this.highlightTone = new Map(items.map(({ id, tone = 'accent' }) => [id, tone]))
+    if (this.raster) {
+      for (const [id, tone] of before) if (this.highlightTone.get(id) !== tone) this.paintCountry(id)
+      for (const [id, tone] of this.highlightTone) if (before.get(id) !== tone) this.paintCountry(id)
+      this.requestDraw()
     }
-  }
-
-  /**
-   * Reveal the answer. With a guess on the map, a dashed great-circle line draws
-   * from the guess to the answer, and the answer pin pops in when it arrives.
-   */
-  showAnswer(p: LatLon, { focus = true, animate = true } = {}) {
-    this.answer = p
-    this.answerPin?.remove()
-    cancelAnimationFrame(this.lineAnim)
-    const g = this.guess
-    // Same rule as app/motion.ts (the map can't import from app/): the in-game setting wins over the device's.
-    const pref = document.documentElement.dataset.motion
-    const reduced = pref === 'reduce' || (pref !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    const drawMs = g && animate && !reduced ? LINE_DRAW_MS : 0
-    this.answerPin = this.makePin('pin-answer pin-pop', '<span class="answer-ring"></span>')
-    this.answerPin.firstElementChild!.setAttribute('style', `animation-delay: ${drawMs}ms`)
-
-    const drawTo = (t: number) => {
-      if (!g) return this.gapLine.attr('d', null)
-      const end = geoInterpolate([g.lon, g.lat], [p.lon, p.lat])(t)
-      this.gapLine.attr('d', this.path({ type: 'LineString', coordinates: [[g.lon, g.lat], end] }))
-    }
-    if (drawMs) {
-      const start = performance.now()
-      const step = (now: number) => {
-        const t = Math.min(1, (now - start) / drawMs)
-        drawTo(1 - (1 - t) ** 2)
-        if (t < 1) this.lineAnim = requestAnimationFrame(step)
-      }
-      drawTo(0)
-      this.lineAnim = requestAnimationFrame(step)
-    } else drawTo(1)
-
-    this.placeOverlay()
-    if (focus) this.focusPoints(g ? [g, p] : [p])
+    const shape = items.length === 1 ? shapeOf(items[0].id) : undefined
+    if (focus && shape) this.focusBounds(this.path.bounds(mainland(shape)), fill, 900)
   }
 
   /** Frame these countries' main landmasses together (ISO numeric), filling `fill` of the visible area. */
@@ -289,6 +255,39 @@ export class WorldMap {
     this.placeOverlay()
   }
 
+  /**
+   * Reveal the answer. With a guess on the map, a dashed great-circle line draws
+   * from the guess to the answer, and the answer pin pops in when it arrives.
+   */
+  showAnswer(p: LatLon, { focus = true, animate = true } = {}) {
+    this.answer = p
+    this.answerPin?.remove()
+    cancelAnimationFrame(this.lineAnim)
+    const g = this.guess
+    const drawMs = g && animate && !reducedMotion() ? LINE_DRAW_MS : 0
+    this.answerPin = this.makePin('pin-answer pin-pop', '<span class="answer-ring"></span>')
+    this.answerPin.firstElementChild!.setAttribute('style', `animation-delay: ${drawMs}ms`)
+
+    const drawTo = (t: number) => {
+      if (!g) return this.gapLine.attr('d', null)
+      const end = geoInterpolate([g.lon, g.lat], [p.lon, p.lat])(t)
+      this.gapLine.attr('d', this.path({ type: 'LineString', coordinates: [[g.lon, g.lat], end] }))
+    }
+    if (drawMs) {
+      const start = performance.now()
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / drawMs)
+        drawTo(1 - (1 - t) ** 2)
+        if (t < 1) this.lineAnim = requestAnimationFrame(step)
+      }
+      drawTo(0)
+      this.lineAnim = requestAnimationFrame(step)
+    } else drawTo(1)
+
+    this.placeOverlay()
+    if (focus) this.focusPoints(g ? [g, p] : [p])
+  }
+
   /** Clear pins and highlights and glide back to the whole-world view. */
   reset() {
     this.setTrail([])
@@ -297,8 +296,7 @@ export class WorldMap {
     this.answerPin = null
     cancelAnimationFrame(this.lineAnim)
     this.gapLine.attr('d', null)
-    this.highlighted = []
-    this.drawHighlights()
+    this.highlight([], { focus: false })
     this.setGuess(null)
     this.goHome(600)
   }
@@ -311,175 +309,183 @@ export class WorldMap {
     select(this.host).transition().duration(250).call(this.zoomer.scaleBy, factor)
   }
 
-  // ---------- Rendering ----------
+  // ---------- Painting the pixel image ----------
+
+  private ready(r: Raster) {
+    this.raster = r
+    r.numerics.forEach((n, i) => n && this.indexOf.set(n, i))
+    this.image = document.createElement('canvas')
+    this.image.width = r.W
+    this.image.height = r.H
+    this.imageCtx = this.image.getContext('2d')!
+    this.pixels = this.imageCtx.createImageData(r.W, r.H)
+    this.px32 = new Uint32Array(this.pixels.data.buffer)
+    this.shade = new Uint8Array(r.W * r.H)
+    this.paintSea()
+    this.paintAllLand()
+    this.requestDraw()
+    this.loadRelief()
+  }
+
+  private paintAllLand() {
+    const r = this.raster!
+    for (let idx = 1; idx < r.numerics.length; idx++) this.paintIndex(idx, false)
+    this.imageCtx!.putImageData(this.pixels!, 0, 0)
+  }
+
+  /** Relief shading, quantised to four levels with ordered dither for a pixel-art look. */
+  private loadRelief() {
+    const img = new Image()
+    img.onload = () => {
+      const r = this.raster!
+      const c = document.createElement('canvas')
+      c.width = r.W
+      c.height = r.H
+      const cx = c.getContext('2d', { willReadFrequently: true })!
+      cx.drawImage(img, 0, 0, r.W, r.H)
+      const d = cx.getImageData(0, 0, r.W, r.H).data
+      for (let i = 0; i < r.W * r.H; i++) {
+        if (!r.ids[i] || !d[i * 4 + 3]) continue
+        const x = i % r.W
+        const y = (i / r.W) | 0
+        this.shade![i] = Math.min(3, Math.floor((1 - d[i * 4] / 255) * 6 + BAYER[(y & 3) * 4 + (x & 3)]))
+      }
+      this.paintAllLand()
+      this.requestDraw()
+    }
+    img.src = RELIEF_URL
+  }
+
+  /** Sea: dithered depth bands along the coasts, open sea, and a faint dashed graticule. */
+  private paintSea() {
+    const r = this.raster!
+    const bands = PIXEL.sea.map((h) => pack(...rgb(h)))
+    const grat = pack(...rgb(PIXEL.graticule))
+    const top = mercY(WORLD_NORTH)
+    const span = top - mercY(WORLD_SOUTH)
+    const latRows = new Set([-30, 0, 30, 60].map((lat) => Math.round(((top - mercY(lat)) / span) * r.H)))
+    const lonStep = r.W / 12
+    for (let i = 0; i < r.W * r.H; i++) {
+      if (r.ids[i]) continue
+      const x = i % r.W
+      const y = (i / r.W) | 0
+      const dither = BAYER[(y & 3) * 4 + (x & 3)]
+      const band = Math.min(bands.length - 1, Math.floor((r.dist[i] - 1 + dither * 1.2) / 1.6))
+      const onLine = (latRows.has(y) && x % 4 < 2) || (Math.round(x % lonStep) === 0 && y % 4 < 2)
+      this.px32![i] = onLine && band === bands.length - 1 ? grat : bands[band]
+    }
+  }
+
+  /** Repaint one country (ISO numeric) and push the changed rectangle to the image. */
+  private paintCountry(numeric: string, push = true) {
+    const idx = this.indexOf.get(numeric)
+    if (idx !== undefined) this.paintIndex(idx, push)
+  }
+
+  private paintIndex(idx: number, push = true) {
+    const r = this.raster
+    if (!r || !this.px32 || !this.shade) return
+    const numeric = r.numerics[idx]
+    const tone = this.highlightTone.get(numeric)
+    const flashing = this.flashing.has(numeric)
+    const fogged = !tone && !flashing && isCollectible(numeric) && !this.discovered.has(numeric)
+    const baseHex = flashing ? PIXEL.highlight.accent : tone ? PIXEL.highlight[tone] : LAND_COLORS[fogged ? 'unexplored' : toneOf(numeric)]
+    const outlined = !!(tone && tone !== 'trail') || flashing
+    const outline = pack(...rgb(PIXEL.outline))
+    const coast = pack(...rgb(PIXEL.coast))
+    // The 4 shade levels × (border pixel or not), for the base colour and the fog hatch.
+    const lut = ([cr, cg, cb]: [number, number, number]) =>
+      PIXEL.shade.flatMap((s) => [pack(cr * s, cg * s, cb * s), pack(cr * s * PIXEL.border, cg * s * PIXEL.border, cb * s * PIXEL.border)])
+    const baseLut = lut(rgb(baseHex))
+    const hatchLut = lut(rgb(PIXEL.fogHatch))
+    for (let k = r.start[idx]; k < r.start[idx + 1]; k++) {
+      const i = r.order[k]
+      const f = r.flags[i]
+      if (outlined && f & FLAG_EDGE) {
+        this.px32[i] = outline
+        continue
+      }
+      if (f & FLAG_COAST) {
+        this.px32[i] = coast
+        continue
+      }
+      const hatched = fogged && ((i % r.W) + ((i / r.W) | 0)) % 4 === 0
+      this.px32[i] = (hatched ? hatchLut : baseLut)[this.shade[i] * 2 + (f & FLAG_BORDER ? 1 : 0)]
+    }
+    if (push) {
+      const b = idx * 4
+      const x0 = r.bbox[b]
+      if (x0 >= 0) this.imageCtx!.putImageData(this.pixels!, 0, 0, x0, r.bbox[b + 1], r.bbox[b + 2] - x0 + 1, r.bbox[b + 3] - r.bbox[b + 1] + 1)
+    }
+  }
+
+  // ---------- Drawing ----------
+
+  private requestDraw() {
+    if (this.frame) return
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0
+      this.draw()
+    })
+  }
+
+  /** One frame: the painted image, scaled nearest-neighbour into place. */
+  private draw() {
+    const ctx = this.ctx
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
+    if (!this.image || !this.raster) return
+    const cell = (this.t.k * this.w) / this.raster.W
+    // Below one screen pixel per cell, smooth (no shimmering coastlines); above, crisp pixels.
+    ctx.imageSmoothingEnabled = cell * this.dpr < 1
+    ctx.setTransform(
+      this.dpr * cell,
+      0,
+      0,
+      (this.dpr * this.t.k * this.worldH) / this.raster.H,
+      this.dpr * this.t.x,
+      this.dpr * (this.t.y + this.t.k * this.worldY),
+    )
+    ctx.drawImage(this.image, 0, 0)
+  }
 
   private onZoom(t: ZoomTransform) {
     this.t = t
-    const c = this.committed
-    const r = t.k / c.k
-    this.underlay.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.k})`
-    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${this.hlOffset[0]}px, ${this.hlOffset[1]}px)`
-    this.svg.style('transform', `translate(${t.x - r * c.x}px, ${t.y - r * c.y}px) scale(${r})`)
-    // Any change of scale makes browsers (Firefox especially) re-rasterize the detailed
-    // SVG every frame. While zooming, show only the canvas copy; the SVG stays for
-    // pure pans (cheap) and reappears, re-rendered sharp, when the motion ends.
-    const scaling = Math.abs(r - 1) > 0.001
-    this.svg.style('visibility', scaling ? 'hidden' : 'visible')
-    this.underlay.style.visibility = scaling ? 'visible' : 'hidden'
-    this.hlUnderlay.style.visibility = this.underlay.style.visibility
     this.placeOverlay()
+    this.requestDraw()
   }
-
-  /** Re-render the SVG content at the current transform and drop the CSS stand-in. */
-  private commit() {
-    this.committed = this.t
-    this.root.attr('transform', this.t.toString()).style('--k', String(this.t.k))
-    this.svg.style('transform', null).style('visibility', null)
-    this.underlay.style.transform = `translate(${this.t.x}px, ${this.t.y}px) scale(${this.t.k})`
-    this.underlay.style.visibility = 'hidden'
-    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${this.hlOffset[0]}px, ${this.hlOffset[1]}px)`
-    this.hlUnderlay.style.visibility = 'hidden'
-    const want = this.t.k >= HI_DETAIL_ZOOM ? 'hi' : 'lo'
-    if (want !== this.detail) {
-      this.detail = want
-      this.drawLand()
-    }
-  }
-
-  /** Path strings for a level of detail, computed once per size / discovery state. */
-  private pathsFor(detail: Detail): DetailPaths {
-    let p = this.paths.get(detail)
-    if (!p) {
-      const atlas = detail === 'hi' ? HI : LO
-      const features = VISIBLE[detail]
-      const groups = groupByTone(features, this.discovered)
-      p = {
-        land: this.path({ type: 'FeatureCollection', features }),
-        borders: this.path(atlas.borders),
-        tones: Object.fromEntries(
-          LAND_TONES.map((t) => [t, groups[t].length ? this.path({ type: 'FeatureCollection', features: groups[t] }) : null]),
-        ) as Record<LandTone, string | null>,
-      }
-      this.paths.set(detail, p)
-    }
-    return p
-  }
-
-  private drawLand() {
-    const p = this.pathsFor(this.detail)
-    this.layers.landDef.attr('d', p.land)
-    for (const t of LAND_TONES) this.layers.tones[t].attr('d', p.tones[t])
-    this.layers.borders.attr('d', p.borders)
-  }
-
-  private drawHighlights() {
-    this.highlightLayer
-      .selectAll('path')
-      .data(this.highlighted)
-      .join('path')
-      .attr('class', (h) => `highlight tone-${h.tone}`)
-      .attr('d', (h) => this.path(h.country))
-    this.drawHighlightUnderlay()
-  }
-
-  /**
-   * The highlights again on a canvas that travels with the underlay during zooms. It only
-   * covers the highlights' bounding box: a world-sized canvas this sharp costs Firefox a
-   * ~40 MB texture upload every time it appears.
-   */
-  private drawHighlightUnderlay() {
-    const c = this.hlUnderlay
-    const ctx = c.getContext('2d')
-    if (!this.w || !ctx) return
-    if (!this.highlighted.length) {
-      c.width = c.height = 1
-      return
-    }
-    const boxes = this.highlighted.map((h) => this.path.bounds(h.country))
-    const pad = 2
-    const x0 = Math.floor(Math.min(...boxes.map((b) => b[0][0]))) - pad
-    const y0 = Math.floor(Math.min(...boxes.map((b) => b[0][1]))) - pad
-    const x1 = Math.ceil(Math.max(...boxes.map((b) => b[1][0]))) + pad
-    const y1 = Math.ceil(Math.max(...boxes.map((b) => b[1][1]))) + pad
-    // Sharp enough for a few-fold zoom, capped so a Russia-sized highlight stays a modest canvas.
-    const res = Math.min(6, 2400 / Math.max(1, x1 - x0, y1 - y0))
-    c.width = Math.max(1, Math.round((x1 - x0) * res))
-    c.height = Math.max(1, Math.round((y1 - y0) * res))
-    c.style.width = `${x1 - x0}px`
-    c.style.height = `${y1 - y0}px`
-    this.hlOffset = [x0, y0]
-    ctx.setTransform(res, 0, 0, res, -x0 * res, -y0 * res)
-    const css = getComputedStyle(this.host)
-    const fill: Record<Tone, string> = {
-      accent: css.getPropertyValue('--gold').trim() || '#ffd25e',
-      a: css.getPropertyValue('--rose').trim() || '#ff6b8a',
-      b: css.getPropertyValue('--lilac').trim() || '#b49cff',
-      trail: css.getPropertyValue('--land-forest4').trim() || '#4c9c63',
-    }
-    const path = geoPath(this.projection, ctx)
-    for (const h of this.highlighted) {
-      ctx.beginPath()
-      path(h.country)
-      ctx.fillStyle = fill[h.tone]
-      ctx.globalAlpha = 0.92
-      ctx.fill()
-      ctx.globalAlpha = 1
-      ctx.strokeStyle = h.tone === 'trail' ? fill.trail : '#ffffff'
-      ctx.lineWidth = 0.6
-      ctx.stroke()
-    }
-    this.hlUnderlay.style.transform = `${this.underlay.style.transform} translate(${x0}px, ${y0}px)`
-  }
-
 
   private resize() {
     this.w = this.host.clientWidth
     this.h = this.host.clientHeight
     if (!this.w || !this.h) return
-    const mx = this.w * OVERSCAN
-    const my = this.h * OVERSCAN
-    this.svg
-      .attr('viewBox', `${-mx} ${-my} ${this.w + 2 * mx} ${this.h + 2 * my}`)
-      .style('left', `${-mx}px`)
-      .style('top', `${-my}px`)
-      .style('width', `${this.w + 2 * mx}px`)
-      .style('height', `${this.h + 2 * my}px`)
-      .style('transform-origin', `${mx}px ${my}px`)
-
-    // At k = 1 the world spans the host's full width, top-aligned.
+    this.dpr = Math.min(2, window.devicePixelRatio || 1)
+    this.canvas.width = Math.round(this.w * this.dpr)
+    this.canvas.height = Math.round(this.h * this.dpr)
+    // At k = 1 the world spans the host's full width.
     this.projection.fitWidth(this.w, WORLD_BOX)
     const [[, y0], [, y1]] = this.path.bounds(WORLD_BOX)
+    this.worldY = y0
     this.worldH = y1 - y0
-
-    this.paths.clear()
-    this.drawUnderlay()
-    this.drawHighlightUnderlay()
-    this.warmDetail()
-
-    this.layers.graticule.attr('d', this.path(GRATICULE))
-    this.layers.relief.attr('x', 0).attr('y', 0).attr('width', this.w).attr('height', this.worldH)
-    this.drawLand()
-    this.drawHighlights()
+    this.trailLine.attr('d', this.trail.length > 1 ? this.path({ type: 'LineString', coordinates: this.trail.map(({ p }) => [p.lon, p.lat]) }) : null)
     if (this.answer) this.showAnswer(this.answer, { focus: false, animate: false })
     this.updateExtents()
     select(this.host).call(this.zoomer.transform, this.homeTransform())
-    this.commit()
+    this.requestDraw()
   }
 
-  /** The area not covered by floating UI. */
+  /** The visible part of the map (inside the insets). */
   private visibleRect() {
     const { top, right, bottom, left } = this.insets
     return { x: left, y: top, w: Math.max(100, this.w - left - right), h: Math.max(100, this.h - top - bottom) }
   }
 
-  /** Whole world, fitted into the visible area. */
   private homeTransform(): ZoomTransform {
     const v = this.visibleRect()
     const k = Math.min(v.w / this.w, v.h / this.worldH) * 0.98
-    return zoomIdentity.translate(v.x + (v.w - this.w * k) / 2, v.y + (v.h - this.worldH * k) / 2).scale(k)
+    return zoomIdentity.translate(v.x + (v.w - this.w * k) / 2, v.y + (v.h - this.worldH * k) / 2 - this.worldY * k).scale(k)
   }
 
-  /** Zoom limits and pan bounds, allowing the world to sit in the visible area at the home zoom. */
   private updateExtents() {
     if (!this.w) return
     const home = this.homeTransform()
@@ -492,60 +498,9 @@ export class WorldMap {
       ])
       .scaleExtent([home.k * 0.9, 40])
       .translateExtent([
-        [-left / home.k - pad, -top / home.k - pad],
-        [this.w + right / home.k + pad, this.worldH + bottom / home.k + pad],
+        [-left / home.k - pad, this.worldY - top / home.k - pad],
+        [this.w + right / home.k + pad, this.worldY + this.worldH + bottom / home.k + pad],
       ])
-  }
-
-  /** The canvas stand-in shown during zooms: same colours and relief, drawn once. */
-  private drawUnderlay() {
-    if (!this.w) return
-    // Drawn at extra resolution so it still looks decent while scaled up mid-zoom.
-    const res = Math.min(3, (window.devicePixelRatio || 1) * 1.5)
-    const c = this.underlay
-    c.width = Math.round(this.w * res)
-    c.height = Math.round(this.worldH * res)
-    c.style.width = `${this.w}px`
-    c.style.height = `${this.worldH}px`
-    const ctx = c.getContext('2d')
-    if (!ctx) return
-    const css = getComputedStyle(this.host)
-    const color = (t: LandTone) => css.getPropertyValue(`--land-${t}`).trim() || LAND_COLORS[t]
-    const path = geoPath(this.projection, ctx)
-    const groups = groupByTone(VISIBLE.lo, this.discovered)
-    const paint = (relief: HTMLImageElement | null) => {
-      ctx.setTransform(res, 0, 0, res, 0, 0)
-      ctx.clearRect(0, 0, this.w, this.worldH)
-      for (const t of LAND_TONES) {
-        ctx.beginPath()
-        path({ type: 'FeatureCollection', features: groups[t] })
-        ctx.fillStyle = color(t)
-        ctx.fill()
-      }
-      if (relief) {
-        ctx.save()
-        ctx.beginPath()
-        path({ type: 'FeatureCollection', features: VISIBLE.lo })
-        ctx.clip()
-        ctx.globalCompositeOperation = 'multiply'
-        ctx.drawImage(relief, 0, 0, this.w, this.worldH)
-        ctx.restore()
-      }
-      ctx.beginPath()
-      path(LO.borders)
-      ctx.strokeStyle = 'rgba(4,11,21,0.55)'
-      ctx.lineWidth = 0.6
-      ctx.stroke()
-      ctx.beginPath()
-      path({ type: 'FeatureCollection', features: VISIBLE.lo })
-      ctx.strokeStyle = css.getPropertyValue('--neon').trim() || '#5cf2c0'
-      ctx.globalAlpha = 0.75
-      ctx.lineWidth = 1.1
-      ctx.stroke()
-      ctx.globalAlpha = 1
-    }
-    paint(null)
-    void loadRelief().then((img) => img && paint(img))
   }
 
   private makePin(classes: string, inner: string): HTMLDivElement {
@@ -571,6 +526,8 @@ export class WorldMap {
     this.overlayRoot.attr('transform', this.t.toString())
   }
 
+  // ---------- Input ----------
+
   /** Screen point → lon/lat, or null outside the mapped area. */
   private locate(e: MouseEvent): LatLon | null {
     const [x, y] = this.t.invert(pointer(e, this.host))
@@ -580,24 +537,32 @@ export class WorldMap {
     return { lon: ll[0], lat: ll[1] }
   }
 
+  /** The country drawn under a screen point (what the player sees), as ISO numeric. */
+  private countryUnder(e: MouseEvent): string | null {
+    const r = this.raster
+    if (!r) return null
+    const [x, y] = this.t.invert(pointer(e, this.host))
+    const cx = Math.floor((x / this.w) * r.W)
+    const cy = Math.floor(((y - this.worldY) / this.worldH) * r.H)
+    if (cx < 0 || cy < 0 || cx >= r.W || cy >= r.H) return null
+    return r.numerics[r.ids[cy * r.W + cx]] || null
+  }
+
   private handleClick(e: MouseEvent) {
-    const p = this.locate(e)
     if (this.pickEnabled) {
+      const p = this.locate(e)
       if (!p) return
       this.setGuess(p)
       this.onPick?.(p)
     } else if (this.onCountryClick) {
-      this.onCountryClick(p ? countryAt(p) : null, { x: e.clientX, y: e.clientY })
+      this.onCountryClick(this.countryUnder(e), { x: e.clientX, y: e.clientY })
     }
   }
 
   private handleHover(e: PointerEvent) {
     if (!this.onCountryHover || e.pointerType !== 'mouse' || e.buttons) return
     cancelAnimationFrame(this.hoverFrame)
-    this.hoverFrame = requestAnimationFrame(() => {
-      const p = this.locate(e)
-      this.onCountryHover?.(p ? countryAt(p) : null, { x: e.clientX, y: e.clientY })
-    })
+    this.hoverFrame = requestAnimationFrame(() => this.onCountryHover?.(this.countryUnder(e), { x: e.clientX, y: e.clientY }))
   }
 
   private focusPoints(points: LatLon[]) {
