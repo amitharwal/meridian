@@ -1,5 +1,5 @@
 // Flag questions: name the country from its flag, or pick the right flag.
-import { ALL_COUNTRY_NAMES, COUNTRIES, flagUrl } from '../countries'
+import { ALL_COUNTRY_NAMES, flagUrl, questionCountries } from '../countries'
 import { sample, shuffle } from '../random'
 import { countryTemplate } from './template'
 
@@ -29,7 +29,7 @@ export const flagPick = countryTemplate({
   category: 'flags',
   eligible: (c) => c.flag && c.onMap,
   make: (c, d, rand, id) => {
-    const pool = COUNTRIES.filter((o) => o !== c && o.flag)
+    const pool = questionCountries().filter((o) => o !== c && o.flag)
     // Same-region flags look and feel closer, so it isn't trivially easy.
     const sameRegion = pool.filter((o) => o.region === c.region)
     const wrong = sample(sameRegion.length >= 3 ? sameRegion : pool, 3, rand)

@@ -1,6 +1,6 @@
 // Number questions, generated for every statistic in STATS:
 // higher-or-lower (compare) and guess-the-number (estimate).
-import { COUNTRIES, flagUrl, type Country } from '../countries'
+import { flagUrl, questionCountries, type Country } from '../countries'
 import { shuffle } from '../random'
 import { STATS, STAT_KEYS, statOf } from '../stats'
 import type { CompareSide, StatKey } from '../types'
@@ -32,7 +32,7 @@ export function compareTemplate(key: StatKey): Template {
       const va = statOf(a, key)!.value
       // Partners: anyone with the stat; on easy, stick to familiar countries.
       const partners = shuffle(
-        COUNTRIES.filter((b) => b !== a && statOf(b, key) && (d !== 'easy' || b.tier !== 'hard')),
+        questionCountries().filter((b) => b !== a && statOf(b, key) && (d !== 'easy' || b.tier !== 'hard')),
         rand,
       )
       const [lo, hi] = info.gaps[d]
