@@ -23,7 +23,7 @@ export function showPostcard(
   { config, score, played, newlyFound, nav }: { config: GameConfig; score: number; played: PlayedRound[]; newlyFound: string[]; nav: Nav },
 ) {
   const found = newlyFound.map((c) => countryByIso3(c)?.name).filter(Boolean) as string[]
-  const heading = config.mode === 'daily' ? `Daily #${config.number}` : `${CATEGORY_INFO[config.category].name} · ${config.difficulty}`
+  const heading = config.mode === 'daily' ? `Daily #${config.number}${config.practice ? ' · practice' : config.archive ? ' · archive' : ''}` : `${CATEGORY_INFO[config.category].name} · ${config.difficulty}`
   const stamps = played
     .map(({ q, outcome, label }) => {
       const info = CATEGORY_INFO[q.category]
@@ -68,7 +68,7 @@ export function showPostcard(
   const url = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
   const text = shareText(
     config.mode === 'daily'
-      ? `${GAME_NAME} #${config.number} · ${fmtInt(score)} pts`
+      ? `${GAME_NAME} #${config.number}${config.practice ? ' (practice)' : config.archive ? ' (archive)' : ''} · ${fmtInt(score)} pts`
       : `${GAME_NAME} ${CATEGORY_EMOJI[config.category]} ${CATEGORY_INFO[config.category].name} (${config.difficulty}) · ${fmtInt(score)} pts`,
     played.map(({ q, outcome }) => ({ category: q.category, grade: outcome.grade })),
     url,

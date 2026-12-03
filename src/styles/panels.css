@@ -72,6 +72,36 @@
 .end-actions > * { flex: 1 1 140px; }
 .share-fallback { margin: 0; padding: 10px; background: var(--night-950); border: 1px solid var(--neon-dim); font-size: 14px; white-space: pre-wrap; user-select: all; }
 
+/* ----- Archive calendar ----- */
+.archive-panel { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.cal-month { font-family: var(--pixel); font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon); margin-bottom: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-wd { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); text-align: center; padding-bottom: 2px; }
+.cal-day { min-height: 64px; padding: 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 2px solid var(--night-600); border-radius: 2px; background: var(--night-800); color: var(--text); text-align: left; }
+button.cal-day:hover { border-color: var(--neon); box-shadow: 0 0 12px var(--neon-glow); }
+.cal-day.before, .cal-day.future { opacity: 0.3; background: transparent; }
+.cal-n { font-family: var(--pixel); font-size: 13px; }
+.cal-num { font-size: 10px; color: var(--text-dim); }
+.cal-score { margin-top: auto; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.cal-day.open .cal-score { color: var(--neon); }
+.cal-day.played.great { border-color: var(--neon-dim); background: rgba(92, 242, 192, 0.14); }
+.cal-day.played.good { border-color: rgba(255, 210, 94, 0.5); background: rgba(255, 210, 94, 0.12); }
+.cal-day.played.miss { border-color: rgba(255, 107, 138, 0.5); background: rgba(255, 107, 138, 0.1); }
+.cal-day.played .cal-score { color: #fff; }
+.cal-day.today { outline: 2px solid var(--gold); outline-offset: 2px; }
+.cal-day.selected { border-color: var(--neon); box-shadow: 0 0 0 2px var(--neon), 0 0 16px var(--neon-glow); }
+.cal-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--night-600); }
+.cal-detail:empty { display: none; }
+.cd-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.cd-head b { font-family: var(--pixel); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cd-head span { font-size: 14px; color: var(--text-dim); }
+.cd-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cd-score { font-family: var(--pixel); font-size: 24px; color: var(--gold); }
+.cd-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.cd-actions > * { flex: 1 1 160px; }
+.cd-status { min-height: 18px; font-size: 14px; color: var(--neon); }
+.cal-detail .stops-row { justify-content: flex-start; }
+
 /* ----- Save & transfer ----- */
 .save-panel { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
 .save-note { font-size: 15px; color: #fff; line-height: 1.5; }
@@ -83,6 +113,9 @@
 
 @media (max-width: 760px) {
   .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-day { min-height: 52px; padding: 3px; }
+  .cal-num { display: none; }
+  .cal-score { font-size: 8px; }
   .route-tile { min-height: 120px; }
   .atlas-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46dvh; }
   .map-cards { left: 8px; right: 8px; bottom: auto; top: 8px; }
