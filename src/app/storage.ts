@@ -2,6 +2,7 @@
 // game works without it (private mode etc.), it just won't remember progress.
 import { COUNTRIES } from '../engine/countries'
 import { addDays } from '../engine/daily'
+import { EMPTY_COUNTERS, type Counters } from '../engine/achievements'
 import type { Category, Difficulty, Grade } from '../engine/types'
 import { decodeProgress, encodeProgress, mergeProgress } from './transfer'
 
@@ -12,6 +13,21 @@ export interface DailyRecord {
   /** Played later from the archive — doesn't count toward streaks. */
   late?: boolean
 }
+
+/** Player-chosen settings (see ui/settings.ts). */
+export interface Settings {
+  /** Sound volume 0–1 (separate from mute). */
+  volume: number
+  /** CRT scanlines on the title screen. */
+  crt: boolean
+  /** 'auto' follows the device's reduced-motion setting. */
+  motion: 'auto' | 'reduce' | 'full'
+  /** Grade colours that don't rely on red/green. */
+  colorblind: boolean
+  /** Title-screen sky: follow the local time, or pin a time of day. */
+  sky: 'auto' | 'dawn' | 'day' | 'dusk' | 'night'
+}
+export const DEFAULT_SETTINGS: Settings = { volume: 0.8, crt: true, motion: 'auto', colorblind: false, sky: 'auto' }
 
 interface SaveData {
   v: 1
@@ -24,11 +40,19 @@ interface SaveData {
   muted: boolean
   /** Recently asked question keys (`template:key`), newest last — so free play avoids repeats across sessions. */
   recent: string[]
+  settings: Settings
+  /** Lifetime tallies used by passport stamps. */
+  counters: Counters
+  /** Passport stamps earned: id → date. */
+  stamps: Record<string, string>
 }
 
 /** Kept from the game's working title (GeoTrivia) — renaming it would wipe everyone's saved progress. */
 const KEY = 'geotrivia:v1'
-const EMPTY: SaveData = { v: 1, daily: {}, discovered: {}, difficulty: 'medium', muted: false, recent: [] }
+const EMPTY: SaveData = {
+  v: 1, daily: {}, discovered: {}, difficulty: 'medium', muted: false, recent: [],
+  settings: DEFAULT_SETTINGS, counters: EMPTY_COUNTERS, stamps: {},
+}
 const MAX_RECENT = 400
 
 function load(): SaveData {
@@ -36,7 +60,15 @@ function load(): SaveData {
     const raw = localStorage.getItem(KEY)
     if (!raw) return structuredClone(EMPTY)
     const data = JSON.parse(raw) as Partial<SaveData>
-    return { ...structuredClone(EMPTY), ...data, v: 1 }
+    const base = structuredClone(EMPTY)
+    // Nested objects merge field by field, so new settings/counters get their defaults.
+    return {
+      ...base,
+      ...data,
+      settings: { ...base.settings, ...data.settings },
+      counters: { ...base.counters, ...data.counters },
+      v: 1,
+    }
   } catch {
     return structuredClone(EMPTY)
   }
@@ -68,6 +100,45 @@ export function setMuted(muted: boolean) {
   const data = load()
   data.muted = muted
   save(data)
+}
+
+export function getSettings(): Settings {
+  return load().settings
+}
+
+export function updateSettings(patch: Partial<Settings>): Settings {
+  const data = load()
+  data.settings = { ...data.settings, ...patch }
+  save(data)
+  return data.settings
+}
+
+export function getCounters(): Counters {
+  return load().counters
+}
+
+/** Add to lifetime tallies; `max` fields keep the highest value seen. */
+export function bumpCounters(add: Partial<Counters>, max: Partial<Counters> = {}): Counters {
+  const data = load()
+  const c = { ...data.counters }
+  for (const [k, v] of Object.entries(add) as [keyof Counters, number][]) c[k] += v
+  for (const [k, v] of Object.entries(max) as [keyof Counters, number][]) c[k] = Math.max(c[k], v)
+  data.counters = c
+  save(data)
+  return c
+}
+
+export function getStamps(): Record<string, string> {
+  return load().stamps
+}
+
+/** Record newly earned stamps; returns the ids that are new. */
+export function awardStamps(ids: string[], dateKey: string): string[] {
+  const data = load()
+  const fresh = ids.filter((id) => !data.stamps[id])
+  for (const id of fresh) data.stamps[id] = dateKey
+  if (fresh.length) save(data)
+  return fresh
 }
 
 export function getRecent(): string[] {

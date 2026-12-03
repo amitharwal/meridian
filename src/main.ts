@@ -4,9 +4,11 @@ import type { Nav } from './app/nav'
 import './styles/index.css'
 import { mountAtlas } from './ui/atlas'
 import { mountGame } from './ui/game/GameScreen'
+import { applySettings } from './ui/settings'
 import { createShell } from './ui/shell'
 import { mountTitle } from './ui/title'
 
+applySettings()
 const shell = createShell(document.querySelector<HTMLDivElement>('#app')!)
 let unmount: (() => void) | null = null
 

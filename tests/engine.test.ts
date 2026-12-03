@@ -224,3 +224,15 @@ describe('archive rules', () => {
     expect(stats.average).toBe(2000)
   })
 })
+
+describe('passport stamps', () => {
+  it('awards stamps from lifetime facts', async () => {
+    const { earnedStamps, EMPTY_COUNTERS, STAMPS } = await import('../src/engine/achievements')
+    const none = { counters: EMPTY_COUNTERS, discovered: 0, regionsComplete: 0, dailiesPlayed: 0, bestStreak: 0, bestDailyScore: 0 }
+    expect(earnedStamps(none)).toEqual([])
+    const some = earnedStamps({ ...none, counters: { ...EMPTY_COUNTERS, rounds: 3, bullseyes: 1 }, discovered: 12, bestStreak: 3, dailiesPlayed: 3 })
+    expect(some).toEqual(expect.arrayContaining(['first-steps', 'bullseye', 'explorer-10', 'streak-3', 'expedition']))
+    expect(some).not.toContain('sharpshooter')
+    expect(new Set(STAMPS.map((s) => s.id)).size).toBe(STAMPS.length)
+  })
+})
