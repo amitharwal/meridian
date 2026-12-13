@@ -21,6 +21,9 @@ export const CATEGORY_INFO: Record<CategoryChoice, CategoryInfo> = {
   mixed: { name: 'Mixed bag', sub: 'A bit of everything', badge: 'All', color: '#fffdf2', icon: 'M0 0h8v8H0zM1 1v2h2V1zM5 1v2h2V1zM3 3v2h2V3zM1 5v2h2V5zM5 5v2h2V5z' },
 }
 
+/** Border Run isn't a question category, but it gets a mode button and picker like one. */
+export const BORDER_RUN_INFO: CategoryInfo = { name: 'Border Run', sub: 'Name neighbouring countries — by land or sea — against the clock', badge: 'Type', color: '#ffd25e', icon: 'M0 1h3v1h1v2H3v1H0zM5 3h3v4H4V6h1zM3 3h2v1H3z' }
+
 export const TILE_ORDER: CategoryChoice[] = ['places', 'capitals', 'flags', 'people', 'economy', 'land', 'history', 'mixed']
 
 export function iconSvg(path: string, size = 18): string {

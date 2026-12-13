@@ -74,6 +74,11 @@ describe('scoring', () => {
     expect(inMadrid.km).toBeGreaterThan(200)
     expect(inMadrid.km).toBeLessThan(600)
   })
+  it('scores pins against the whole country, not a same-coded islet (Australia vs Ashmore Reef)', () => {
+    const aus = countryByIso3('AUS')!.numeric!
+    expect(distanceToCountry({ lat: -23.7, lon: 133.88 }, aus).km).toBe(0) // Alice Springs
+    expect(countryAt({ lat: -33.87, lon: 151.2 })).toBe(aus) // Sydney
+  })
   it('measures great-circle distance', () => {
     expect(distanceKm({ lat: -13.1631, lon: -72.545 }, { lat: -12.0464, lon: -77.0428 })).toBeCloseTo(504, -1)
   })

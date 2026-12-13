@@ -10,6 +10,7 @@ import type { Stamp } from '../../engine/achievements'
 import {
   BORDER_RUN_SECONDS,
   advance,
+  isSeaLink,
   neighborsOf,
   borderRunShare,
   createRun,
@@ -116,11 +117,12 @@ export function mountBorderRun(shell: Shell, difficulty: Difficulty, nav: Nav): 
   function renderRun(focus = true) {
     const cur = run.current
     const left = unusedNeighbors(run, cur).length
-    const total = left + run.stops.filter((s) => s !== cur && countryByIso3(s)?.neighbors.includes(cur)).length
+    const total = neighborsOf(cur).length
     $('.br-current').textContent = nameOf(cur)
-    $('.br-left').textContent = `${total} ${total === 1 ? 'neighbour' : 'neighbours'} · ${left ? `${left} not used yet` : 'all used — branch from an earlier stop'}`
+    const bySea = neighborsOf(cur).filter((n) => isSeaLink(cur, n)).length
+    $('.br-left').textContent = `${total} ${total === 1 ? 'neighbour' : 'neighbours'}${bySea ? ` (${bySea} by sea)` : ''} · ${left ? `${left} not used yet` : 'all used — branch from an earlier stop'}`
     $('.br-count').textContent = `${run.stops.length} ${run.stops.length === 1 ? 'country' : 'countries'}`
-    $('.br-label').innerHTML = `Neighbour of ${esc(nameOf(cur))}${run.stops.length > 1 ? '<span class="br-or"> (or of any earlier stop)</span>' : ''}`
+    $('.br-label').innerHTML = `Neighbour of ${esc(nameOf(cur))}, by land or sea${run.stops.length > 1 ? '<span class="br-or"> (or of any earlier stop)</span>' : ''}`
     scoreEl.textContent = fmtInt(run.score)
 
     const shown = run.stops.slice(-trailChips())
@@ -205,7 +207,7 @@ export function mountBorderRun(shell: Shell, difficulty: Difficulty, nav: Nav): 
     }
     if (j.kind === 'far') {
       sfx.miss()
-      return say(`✗ ${esc(j.country.name)} doesn’t border ${esc(nameOf(run.current))}${run.stops.length > 1 ? ' or any earlier stop' : ''}.`, 'no')
+      return say(`✗ ${esc(j.country.name)} isn’t a neighbour of ${esc(nameOf(run.current))}${run.stops.length > 1 ? ' or any earlier stop' : ''}.`, 'no')
     }
 
     run = advance(run, j)
@@ -220,10 +222,10 @@ export function mountBorderRun(shell: Shell, difficulty: Difficulty, nav: Nav): 
     const isNew = fresh.length ? ' · <span class="br-new">✦ new in your atlas</span>' : ''
     if (j.kind === 'hop') {
       sfx.coin()
-      say(`✓ <b>${esc(j.country.name)}</b> · +${j.pts} · +${j.seconds} s${isNew}`, 'ok')
+      say(`✓ <b>${esc(j.country.name)}</b>${j.sea ? ` · across the sea from ${esc(nameOf(j.from))}` : ''} · +${j.pts} · +${j.seconds} s${isNew}`, 'ok')
     } else {
       sfx.good()
-      say(`↩ <b>${esc(j.country.name)}</b> branches from ${esc(nameOf(j.from))} · +${j.pts} · +${j.seconds} s${isNew}`, 'branch')
+      say(`↩ <b>${esc(j.country.name)}</b> branches${j.sea ? ' across the sea' : ''} from ${esc(nameOf(j.from))} · +${j.pts} · +${j.seconds} s${isNew}`, 'branch')
     }
     renderRun()
 

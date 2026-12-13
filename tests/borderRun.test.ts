@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { advance, borderRunShare, createRun, flagEmoji, judge, matchCountry, neighborsOf, networkComplete, startCandidates, type Run } from '../src/engine/borderRun'
+import { COUNTRIES } from '../src/engine/countries'
+import { advance, borderRunShare, isSeaLink, landNeighborsOf, createRun, flagEmoji, judge, matchCountry, neighborsOf, networkComplete, startCandidates, type Run } from '../src/engine/borderRun'
 import { DIFFICULTIES } from '../src/engine/types'
 import { seeded } from '../src/engine/random'
 
@@ -49,9 +50,33 @@ describe('border run', () => {
     expect(next.stops).toEqual(['FRA', 'DEU', 'ESP'])
     expect(next.score).toBe(branch.pts)
   })
-  it('knows when a network is exhausted', () => {
+  it('knows when the network is exhausted (with sea crossings, that is the whole world)', () => {
     expect(networkComplete(run(['FRA']))).toBe(false)
-    expect(networkComplete(run(['HTI', 'DOM']))).toBe(true)
+    expect(networkComplete(run(['HTI', 'DOM']))).toBe(false) // Cuba is across the Windward Passage
+    expect(networkComplete(run(COUNTRIES.map((c) => c.iso3)))).toBe(true)
+  })
+  it('reaches every country in the game from any start, islands included', () => {
+    const seen = new Set(['FRA'])
+    const stack = ['FRA']
+    while (stack.length) for (const n of neighborsOf(stack.pop()!)) if (!seen.has(n)) (seen.add(n), stack.push(n))
+    expect(COUNTRIES.filter((c) => !seen.has(c.iso3)).map((c) => c.name)).toEqual([])
+  })
+  it('crosses the sea to nearby islands, scored like a land hop', () => {
+    const uk = judge(run(['DEU', 'FRA']), 'United Kingdom')
+    expect(uk).toMatchObject({ kind: 'hop', from: 'FRA', seconds: 3, sea: true })
+    expect(judge(run(['FRA', 'GBR']), 'Ireland')).toMatchObject({ kind: 'hop', sea: false }) // Northern Ireland: a land border
+    expect(judge(run(['IDN', 'PNG']), 'Australia')).toMatchObject({ kind: 'hop', sea: true })
+    expect(judge(run(['CHN', 'RUS']), 'Japan')).toMatchObject({ kind: 'hop', sea: true })
+    const land = judge(run(['FRA', 'DEU']), 'Poland')
+    const sea = judge(run(['DEU', 'FRA']), 'United Kingdom')
+    if (land.kind !== 'hop' || sea.kind !== 'hop') throw new Error('unexpected')
+    expect(sea.pts).toBe(land.pts) // Poland and the UK are both easy-tier: same points by land or sea
+  })
+  it('measures sea crossings from home coasts and over water only', () => {
+    expect(isSeaLink('MUS', 'FRA')).toBe(false) // Réunion is overseas France
+    expect(isSeaLink('MUS', 'MDG')).toBe(true)
+    expect(neighborsOf('CHE')).toEqual(landNeighborsOf('CHE')) // landlocked: nothing across France
+    expect(isSeaLink('FRA', 'DEU')).toBe(false) // land neighbours stay land
   })
   it('shares flags as emoji', () => {
     expect(flagEmoji('fr')).toBe('🇫🇷')

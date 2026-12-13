@@ -2,18 +2,19 @@
 // expedition (the daily), your atlas progress, and routes into free play.
 import type { Nav } from '../app/nav'
 import { GAME_NAME } from '../brand'
-import { getDaily, getDifficulty, getDiscovered, getStats } from '../app/storage'
+import { getDaily, getDiscovered, getStats } from '../app/storage'
 import { ATLAS_TOTAL } from '../engine/atlas'
+import { BORDER_RUN_SECONDS } from '../engine/borderRun'
+import { isPlayable } from '../engine/templates'
 import { dailyNumber, dailyQuestions, dateKey, msUntilNextDaily } from '../engine/daily'
 import { DAILY_ROUNDS, ROUND_SECONDS } from '../engine/scoring'
 import { shareText } from '../engine/share'
-import { CATEGORY_INFO, iconSvg } from './categories'
+import { BORDER_RUN_INFO, CATEGORY_INFO, TILE_ORDER, iconSvg } from './categories'
 import { fmtCountdown, fmtInt } from './dom'
-import { newFreeGame } from './game/GameScreen'
 import { checkStamps } from '../app/stamps'
 import { openArchive } from './archive'
 import { openPassport } from './passport'
-import { openRoutes } from './routes'
+import { openModePicker, type GameMode } from './modePicker'
 import { openSaveDialog } from './saveDialog'
 import { shareOrCopy } from './share'
 import { applySky } from './scene'
@@ -77,30 +78,46 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
           </ul>
         </details>
 
-        <button class="feature-card open-atlas">
-          <span class="feature-tag">Your atlas</span>
-          <span class="feature-icon">${iconSvg(CATEGORY_INFO.places.icon, 26)}</span>
-          <span class="feature-body">
-            <span class="feature-title">${found} of ${ATLAS_TOTAL} countries</span>
-            <span class="feature-bar"><span style="width:${(found / ATLAS_TOTAL) * 100}%"></span></span>
-          </span>
-          <span class="feature-go">View ▸</span>
-        </button>
-
-        ${cta}
+        <div class="title-main">
+          ${cta}
+          <button class="feature-card open-atlas">
+            <span class="feature-tag">Your atlas</span>
+            <span class="feature-icon">${iconSvg(CATEGORY_INFO.places.icon, 22)}</span>
+            <span class="feature-body">
+              <span class="feature-title">${found} of ${ATLAS_TOTAL} countries</span>
+              <span class="feature-bar"><span style="width:${(found / ATLAS_TOTAL) * 100}%"></span></span>
+            </span>
+            <span class="feature-go">View ▸</span>
+          </button>
+        </div>
 
         <div class="stops-row" aria-label="Today's stops">
           ${stops.map((s, i) => `<span class="stop" title="${s.name}"><span class="stop-n">${i + 1}</span>${iconSvg(s.icon, 14)}<span>${s.name}</span></span>`).join('<span class="stop-dash">—</span>')}
         </div>
 
+        <section class="free-play" aria-labelledby="free-play-h">
+          <div class="free-play-head"><h2 id="free-play-h">Free play</h2><span class="fp-rule" aria-hidden="true"></span><span class="fp-hint">Pick a mode, then a difficulty</span></div>
+          <div class="mode-shelf">
+            <button class="mode-btn mode-border" data-mode="border-run" title="${BORDER_RUN_INFO.sub}">
+              <span class="mode-btn-icon" style="background:${BORDER_RUN_INFO.color}">${iconSvg(BORDER_RUN_INFO.icon, 28)}</span>
+              <span class="mode-btn-text"><span class="mode-btn-name">${BORDER_RUN_INFO.name}</span><span class="mode-btn-sub">${BORDER_RUN_SECONDS} s · hop borders</span></span>
+            </button>
+            ${TILE_ORDER.map((tile) => {
+              const info = CATEGORY_INFO[tile]
+              const ok = tile === 'mixed' || isPlayable(tile)
+              return `<button class="mode-btn" data-mode="${tile}" title="${ok ? info.sub : 'Coming soon'}"${ok ? '' : ' disabled'}>
+                <span class="mode-btn-icon" style="background:${info.color}">${iconSvg(info.icon, 22)}</span>
+                <span class="mode-btn-name">${info.name}</span>
+              </button>`
+            }).join('')}
+          </div>
+        </section>
+
         <div class="foot-row">
           <span class="foot-meta">Expedition #${num} · Streak ${stats.streak}</span>
           <div class="foot-chips">
-            <button class="px-chip open-atlas">Atlas ◎</button>
             <button class="px-chip open-passport">Passport ✦</button>
-            <button class="px-chip open-routes">Routes ⇢</button>
             <button class="px-chip open-archive">Archive ▤</button>
-            <button class="px-chip play-unlimited">Unlimited ∞</button>
             <button class="px-chip open-save">Save ⇅</button>
           </div>
         </div>
@@ -117,6 +134,12 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
   tick()
   const timer = window.setInterval(tick, 1000)
 
+  // Raise the horizon to fit the controls, so they always sit on the dark earth (scene.css --horizon).
+  const ground = $('.ground-ui')!
+  const fitHorizon = () => shell.root.style.setProperty('--ground-ui-h', `${Math.ceil(ground.getBoundingClientRect().height) + 28}px`)
+  const groundRo = new ResizeObserver(fitHorizon)
+  groundRo.observe(ground)
+
   wireSoundToggles(shell.screen)
   wireSettingsButtons(shell.screen, shell.overlay)
   $('.open-passport')!.addEventListener('click', () => openPassport(shell))
@@ -125,8 +148,9 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
     nav.play({ mode: 'daily', key, number: num, questions: daily })
   })
   shell.screen.querySelectorAll('.open-atlas').forEach((b) => b.addEventListener('click', () => nav.atlas()))
-  $('.open-routes')!.addEventListener('click', () => openRoutes(shell, nav))
-  $('.play-unlimited')!.addEventListener('click', () => nav.play(newFreeGame('mixed', getDifficulty())))
+  shell.screen.querySelectorAll<HTMLButtonElement>('.mode-btn:not(:disabled)').forEach((b) =>
+    b.addEventListener('click', () => openModePicker(shell, nav, b.dataset.mode as GameMode)),
+  )
   $('.open-save')!.addEventListener('click', () => openSaveDialog(shell, nav))
   $('.open-archive')!.addEventListener('click', () => openArchive(shell, nav))
   $('.share-daily')?.addEventListener('click', async () => {
@@ -138,6 +162,8 @@ export function mountTitle(shell: Shell, nav: Nav): () => void {
 
   return () => {
     window.clearInterval(timer)
+    groundRo.disconnect()
+    shell.root.style.removeProperty('--ground-ui-h')
     shell.overlay.hidden = true
     shell.overlay.innerHTML = ''
   }

@@ -1,8 +1,10 @@
 /* Title scenery: pixel sky, sun, clouds, balloon, mountains, forest — and the dark earth below. */
 .scene { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+/* Where the sky meets the earth. The title screen raises it (--ground-ui-h) so its controls always sit on the dark earth. */
+.scene { --horizon: max(38%, min(62%, var(--ground-ui-h, 0px))); }
 .app:not([data-mode='title']) .scene { display: none; }
 
-.sky { position: absolute; inset: 0 0 38% 0; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 100%); }
+.sky { position: absolute; inset: 0 0 var(--horizon) 0; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 100%); }
 
 .px-sun { position: absolute; right: 9%; top: -5%; width: 150px; filter: drop-shadow(0 0 40px rgba(255, 215, 106, 0.85)); }
 .px-sun svg { width: 100%; display: block; }
@@ -14,9 +16,9 @@
 @keyframes cloud-drift { from { transform: translateX(calc(var(--x) - 0vw)); } 50% { transform: translateX(calc(var(--x) + 18vw)); } to { transform: translateX(calc(var(--x) - 0vw)); } }
 
 .mountains { position: absolute; left: 0; width: 100%; }
-.mountains.far { bottom: 38%; height: 16%; fill: var(--mtn-far); }
-.mountains.near { bottom: 38%; height: 10%; fill: var(--mtn-near); }
-.forest { position: absolute; left: 0; right: 0; bottom: 38%; height: 40px; filter: var(--scene-shade); }
+.mountains.far { bottom: var(--horizon); height: 16%; fill: var(--mtn-far); }
+.mountains.near { bottom: var(--horizon); height: 10%; fill: var(--mtn-near); }
+.forest { position: absolute; left: 0; right: 0; bottom: var(--horizon); height: 40px; filter: var(--scene-shade); }
 .px-pine { position: absolute; bottom: -2px; }
 .px-pine svg { width: 100%; display: block; }
 
@@ -56,7 +58,7 @@
 .px-moon svg { width: 100%; display: block; }
 :root[data-sky='night'] .px-moon { display: block; }
 
-.stars { display: none; position: absolute; inset: 0 0 38% 0; }
+.stars { display: none; position: absolute; inset: 0 0 var(--horizon) 0; }
 :root[data-sky='night'] .stars { display: block; }
 :root[data-sky='dawn'] .stars { display: block; opacity: 0.35; clip-path: inset(0 0 70% 0); }
 .stars i { position: absolute; width: 3px; height: 3px; background: #fff; }
@@ -72,7 +74,7 @@
 
 /* Dark earth below the horizon, with faint topographic contour lines. */
 .ground {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--horizon);
   background:
     radial-gradient(ellipse 60% 55% at 30% 40%, transparent 0 18%, rgba(92, 242, 192, 0.05) 18.3% 18.8%, transparent 19.1% 30%, rgba(92, 242, 192, 0.04) 30.3% 30.8%, transparent 31.1% 44%, rgba(92, 242, 192, 0.035) 44.3% 44.8%, transparent 45%),
     radial-gradient(ellipse 45% 50% at 78% 70%, transparent 0 22%, rgba(92, 242, 192, 0.05) 22.3% 22.8%, transparent 23.1% 38%, rgba(92, 242, 192, 0.04) 38.3% 38.8%, transparent 39%),
@@ -83,9 +85,6 @@
 @media (max-width: 760px) {
   .px-sun { width: 90px; right: 4%; }
   .px-moon { width: 48px; right: 8%; top: 27%; }
-  .stars { bottom: 44%; }
+  .scene { --horizon: max(44%, min(62%, var(--ground-ui-h, 0px))); }
   .px-balloon { width: 46px; left: 6%; top: 38%; }
-  .sky { bottom: 44%; }
-  .mountains.far, .mountains.near, .forest { bottom: 44%; }
-  .ground { height: 44%; }
 }
