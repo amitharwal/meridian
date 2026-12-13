@@ -15,6 +15,12 @@ const cellAt = (lat: number, lon: number) => {
 }
 
 describe('map raster', () => {
+  it('has one map entry per country code (Australia is not just its reef)', () => {
+    const codes = r.numerics.filter(Boolean)
+    expect(new Set(codes).size).toBe(codes.length)
+    expect(cellAt(-25, 134)).toBe(idOf('AUS')) // the outback
+    expect(cellAt(-31, 146)).toBe(idOf('AUS')) // New South Wales
+  })
   it('puts countries where they are', () => {
     expect(cellAt(48.86, 2.35)).toBe(idOf('FRA'))
     expect(cellAt(-15.8, -47.9)).toBe(idOf('BRA'))

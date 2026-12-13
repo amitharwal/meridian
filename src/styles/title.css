@@ -17,7 +17,7 @@
 
 /* Everything below the horizon. */
 .ground-ui {
-  margin-top: auto; width: min(820px, calc(100% - 32px)); padding: 0 0 22px;
+  margin-top: auto; width: min(940px, calc(100% - 32px)); padding: 0 0 22px;
   display: flex; flex-direction: column; gap: 16px;
 }
 /* A dark panel, so the text stays readable even when opening it pushes it up over the sky. */
@@ -45,6 +45,8 @@
 .feature-bar > span { display: block; height: 100%; min-width: 3px; background: var(--neon); }
 .feature-go { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.16em; color: var(--neon); }
 
+.title-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 16px; align-items: start; }
+.title-main .feature-card { width: 100%; min-height: 92px; }
 .cta-done { display: flex; flex-direction: column; gap: 10px; }
 .cta-complete { cursor: default; border-color: var(--gold); box-shadow: 0 0 0 3px var(--night-950), 0 0 24px rgba(255, 210, 94, 0.3); font-size: clamp(14px, 1.7vw, 20px); letter-spacing: 0.2em; min-height: 76px; text-align: center; padding: 0 14px; }
 .done-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -61,6 +63,29 @@
 .stop-n { width: 18px; height: 18px; display: grid; place-items: center; background: var(--night-700); color: var(--neon); font-size: 10px; }
 .stop-dash { opacity: 0.4; }
 
+/* Free play: one button per game mode; each opens its difficulty picker (ui/modePicker.ts). */
+.free-play { display: flex; flex-direction: column; gap: 12px; }
+.free-play-head { display: flex; align-items: center; gap: 12px; }
+.free-play-head h2 { font-family: var(--pixel); font-size: 13px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: #fff; }
+.fp-rule { flex: 1; height: 2px; background: var(--night-600); }
+.fp-hint { font-size: 13px; color: var(--text-dim); }
+.mode-shelf { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
+.mode-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; padding: 8px 4px;
+  border: 2px solid var(--night-600); border-radius: 2px; background: var(--night-800); color: var(--text);
+  transition: border-color 100ms, box-shadow 100ms, transform 100ms;
+}
+.mode-btn:not(:disabled):hover { border-color: var(--neon); box-shadow: 0 0 16px var(--neon-glow); transform: translateY(-2px); }
+.mode-btn:disabled { opacity: 0.45; }
+.mode-btn-icon { width: 40px; height: 40px; display: grid; place-items: center; fill: var(--night-900); border: 2px solid var(--night-950); }
+.mode-btn-name { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+.mode-border { grid-column: span 2; flex-direction: row; gap: 12px; border: 3px solid var(--gold); box-shadow: 0 0 16px rgba(255, 210, 94, 0.3); }
+.mode-border:not(:disabled):hover { border-color: var(--gold); box-shadow: 0 0 24px rgba(255, 210, 94, 0.5); }
+.mode-border .mode-btn-icon { width: 48px; height: 48px; }
+.mode-btn-text { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.mode-border .mode-btn-name { font-size: 12px; font-weight: 700; text-align: left; }
+.mode-btn-sub { font-size: 11px; color: var(--text-dim); }
+
 .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .foot-meta { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-dim); }
 .foot-chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -71,5 +96,22 @@
   .ground-ui { gap: 12px; }
   .cta { min-height: 70px; letter-spacing: 0.22em; }
   .stops-row { display: none; }
+  .title-main { grid-template-columns: minmax(0, 1fr); }
+  .title-main .feature-card { min-height: 0; }
+  .fp-hint { display: none; }
+  .mode-shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .mode-border { grid-column: span 4; min-height: 72px; }
+  .mode-btn { min-height: 84px; }
   .foot-row { justify-content: center; }
+}
+
+/* Short desktop screens (laptops): a more compact title and shelf, so the controls fit on the earth below the title. */
+@media (min-width: 761px) and (max-height: 820px) {
+  .title-block { margin-top: clamp(48px, 8vh, 80px); gap: 10px; }
+  .logo-big { font-size: min(10vw, 14vh); }
+  .tagline { display: none; }
+  .ground-ui { gap: 12px; padding-bottom: 16px; }
+  .cta { min-height: 76px; }
+  .title-main .feature-card { min-height: 76px; padding-top: 14px; padding-bottom: 10px; }
+  .mode-btn { min-height: 82px; }
 }

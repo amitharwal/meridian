@@ -10,7 +10,8 @@
     "data": "node scripts/build-data.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "relief": "node scripts/build-relief.mjs"
+    "relief": "node scripts/build-relief.mjs",
+    "sealinks": "node scripts/build-sea-links.mjs"
   },
   "devDependencies": {
     "@types/d3-geo": "^3.1.1",

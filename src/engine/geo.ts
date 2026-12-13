@@ -6,14 +6,17 @@ import { feature, mesh } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 import worldHi from 'world-atlas/countries-50m.json'
 import worldLo from 'world-atlas/countries-110m.json'
+import { mergeSameId } from './shapes'
 import type { LatLon } from './types'
 
 export type CountryShape = Feature<Polygon | MultiPolygon>
 type Topo = Topology<{ countries: GeometryCollection }>
 
+const mergeShapes = (fc: FeatureCollection<Polygon | MultiPolygon>) => ({ ...fc, features: mergeSameId(fc.features) })
+
 function load(t: Topo) {
   return {
-    land: feature(t, t.objects.countries) as FeatureCollection<Polygon | MultiPolygon>,
+    land: mergeShapes(feature(t, t.objects.countries) as FeatureCollection<Polygon | MultiPolygon>),
     borders: mesh(t, t.objects.countries, (a, b) => a !== b) as MultiLineString,
   }
 }
